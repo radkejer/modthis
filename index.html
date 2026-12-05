@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>ModThis</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <link rel="shortcut icon" href="#">
+    <style>
+        :root {
+            --bar-h: 32px;
+            --status-h: 28px;
+            --side-w: 250px;
+            --ink: #1a1a1a;
+            --line: #b7d0d0;
+            --paper: #f7ffff;
+            --wash: #e7f3f3;
+        }
+        body {
+            font-family: sans-serif;
+            background-color: #f0ffff;
+            color: var(--ink);
+            margin: 0;
+            overflow: hidden;
+        }
+        #menubar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--bar-h);
+            display: flex;
+            align-items: stretch;
+            background: var(--paper);
+            border-bottom: 1px solid var(--line);
+            z-index: 20;
+            user-select: none;
+        }
+        .menu { position: relative; display: flex; }
+        .menu-label {
+            border: none;
+            background: transparent;
+            padding: 0 14px;
+            font: 13px sans-serif;
+            cursor: pointer;
+            color: var(--ink);
+        }
+        .menu-label:hover, .menu.open .menu-label { background: var(--wash); }
+        .menu-panel {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 230px;
+            background: #fff;
+            border: 1px solid #9bb;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+            padding: 4px 0;
+            z-index: 21;
+        }
+        .menu.open .menu-panel { display: block; }
+        .menu-item, .menu-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 5px 12px;
+            border: none;
+            background: transparent;
+            font: 13px sans-serif;
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            color: var(--ink);
+        }
+        .menu-item:hover, .menu-row:hover { background: var(--wash); }
+        .menu-item.active, .menu-item.active:hover { background: #222; color: #fff; }
+        .menu-sep { height: 1px; background: #e2e8e8; margin: 4px 0; }
+        .menu-note { padding: 4px 12px 2px; color: #555; font: 11px sans-serif; letter-spacing: 0.02em; }
+        .menu-row input[type="text"], .menu-row select { flex: 1; min-width: 0; font: 13px sans-serif; }
+        .menu-row input[type="color"] { width: 36px; height: 22px; padding: 0; border: 1px solid #aaa; background: #fff; }
+        .menu-row input[type="range"] { flex: 1; }
+        .menu-row span.val { width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: #333; }
+        #toolbar {
+            position: absolute;
+            top: var(--bar-h);
+            left: 0;
+            bottom: var(--status-h);
+            width: var(--side-w);
+            box-sizing: border-box;
+            padding: 10px 12px 16px;
+            background: rgba(247, 255, 255, 0.96);
+            border-right: 1px solid var(--line);
+            z-index: 4;
+            overflow: auto;
+            font: 13px sans-serif;
+        }
+        #modes { display: flex; margin-bottom: 12px; }
+        #modes button {
+            flex: 1;
+            font: 13px sans-serif;
+            padding: 5px 8px;
+            cursor: pointer;
+            border: 1px solid #888;
+            background: #fff;
+        }
+        #modes button:first-child { border-radius: 4px 0 0 4px; }
+        #modes button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+        #modes button.active { background: #222; color: #fff; border-color: #222; }
+        #toolbar label { display: block; margin: 8px 0 3px; }
+        #toolbar select, #toolbar button { font: 13px sans-serif; }
+        #Models, #boneSelect { width: 100%; }
+        #posePanel { display: none; }
+        #rotationPanel { display: none; }
+        .axis { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+        .axis span { width: 14px; font-weight: bold; }
+        .axis input[type="range"] { flex: 1; }
+        .axis input[type="number"] { width: 58px; }
+        #hint { font-size: 12px; color: #333; margin: 8px 0 0; }
+        #status { margin-top: 12px; font: 12px monospace; white-space: pre-wrap; color: #333; }
+        #treeDialog {
+            position: absolute;
+            top: 48px;
+            right: 16px;
+            width: 320px;
+            max-height: calc(100vh - var(--bar-h) - var(--status-h) - 32px);
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #9bb;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+            z-index: 15;
+        }
+        #treeDialog[hidden] { display: none; }
+        #treeHead {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            background: var(--wash);
+            cursor: move;
+            font: 13px sans-serif;
+            user-select: none;
+        }
+        #treeClose { border: none; background: transparent; font-size: 16px; cursor: pointer; line-height: 1; }
+        #treeBody { overflow: auto; padding: 4px 0 8px; font: 12px monospace; }
+        .tree-row { padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+        .tree-row:hover { background: #f3fbfb; }
+        .tree-row.selected { background: #cfe8c8; }
+        #viewport { position: absolute; }
+        #statusbar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: var(--status-h);
+            display: flex;
+            align-items: center;
+            gap: 0;
+            padding: 0 12px;
+            box-sizing: border-box;
+            background: var(--paper);
+            border-top: 1px solid var(--line);
+            z-index: 20;
+            font: 12px ui-monospace, monospace;
+            user-select: none;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        #statusbar .field {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+            padding: 0 14px;
+        }
+        #statusbar .field + .field { border-left: 1px solid var(--line); }
+        #statusbar .field:first-child { padding-left: 0; }
+        #statusbar .k { color: #555; }
+        #sbName {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 28vw;
+        }
+        #vertexLabel {
+            position: absolute;
+            z-index: 8;
+            pointer-events: none;
+            padding: 2px 6px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #c45a3a;
+            color: var(--ink);
+            font: 12px ui-monospace, monospace;
+            white-space: nowrap;
+        }
+        #exportDialog {
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 40, 40, 0.28);
+        }
+        #exportDialog[hidden] { display: none; }
+        #exportCard {
+            width: 320px;
+            box-sizing: border-box;
+            background: #fff;
+            border: 1px solid #9bb;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+            padding: 12px 14px 14px;
+            font: 13px sans-serif;
+            color: var(--ink);
+        }
+        #exportHead {
+            margin: -12px -14px 12px;
+            padding: 6px 10px;
+            background: var(--wash);
+            border-bottom: 1px solid var(--line);
+        }
+        #exportCard label { display: block; margin: 8px 0 0; }
+        #exportCard input[type="text"], #exportCard select {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 3px;
+            font: 13px sans-serif;
+        }
+        #exportActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+        #exportActions button {
+            font: 13px sans-serif;
+            padding: 5px 12px;
+            cursor: pointer;
+            border: 1px solid #888;
+            background: #fff;
+            color: var(--ink);
+        }
+        #exportActions #exportConfirm { background: #222; color: #fff; border-color: #222; }
+    </style>
+</head>
+
+<body>
+    <div id="menubar">
+        <div class="menu" id="fileMenuWrap">
+            <button id="fileBtn" class="menu-label" type="button">File</button>
+            <div class="menu-panel" id="fileMenu">
+                <button id="menuImport" class="menu-item" type="button">Import</button>
+                <button id="menuExport" class="menu-item" type="button">Export</button>
+                <button id="menuExportScene" class="menu-item" type="button">Export Scene</button>
+            </div>
+        </div>
+        <div class="menu" id="viewMenuWrap">
+            <button id="viewBtn" class="menu-label" type="button">View</button>
+            <div class="menu-panel" id="viewMenu">
+                <label class="menu-row"><input type="checkbox" id="viewAxis" checked> Axes</label>
+                <label class="menu-row"><input type="checkbox" id="viewGrid" checked> Grid</label>
+                <label class="menu-row"><input type="checkbox" id="viewBbox" checked> Bounding box</label>
+                <label class="menu-row" title="Highlight the closest vertex within 10 pixels of the pointer"><input type="checkbox" id="viewVertex"> Nearest vertex</label>
+                <label class="menu-row">Background <input type="color" id="viewBackground" value="#f0ffff"></label>
+                <div class="menu-sep"></div>
+                <div class="menu-note">Grid plane</div>
+                <label class="menu-row"><input type="radio" name="workPlane" value="y" checked> XZ, Y up</label>
+                <label class="menu-row"><input type="radio" name="workPlane" value="z"> XY, Z up</label>
+                <label class="menu-row"><input type="radio" name="workPlane" value="x"> YZ, X up</label>
+                <div class="menu-sep"></div>
+                <button id="menuTree" class="menu-item" type="button">Object Tree</button>
+            </div>
+        </div>
+        <div class="menu" id="modelMenuWrap">
+            <button id="modelBtn" class="menu-label" type="button">Model</button>
+            <div class="menu-panel" id="modelMenu">
+                <label class="menu-row">Name <input type="text" id="modelName" disabled></label>
+                <label class="menu-row" id="colorRow">Color <input type="color" id="modelColor" value="#000000"></label>
+                <label class="menu-row" id="opacityRow">Opacity <input type="range" id="modelOpacity" min="0.1" max="1" step="0.01" value="1"><span class="val" id="opacityVal">1.00</span></label>
+                <label class="menu-row"><input type="checkbox" id="modelWire"> Wireframe</label>
+                <div class="menu-sep"></div>
+                <button id="toolMove" class="menu-item" type="button">Move</button>
+                <button id="toolRotate" class="menu-item" type="button">Rotate</button>
+                <button id="toolScale" class="menu-item" type="button">Scale</button>
+                <div id="animBlock" hidden>
+                    <div class="menu-sep"></div>
+                    <label class="menu-row"><input type="checkbox" id="animOnce"> Play once</label>
+                    <label class="menu-row">Clip <select id="animClip"></select></label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside id="toolbar">
+        <div id="modes">
+            <button id="modeObject" type="button" class="active">Object</button>
+            <button id="modePose" type="button">Pose</button>
+        </div>
+        <label for="Models">Select Model</label>
+        <select id="Models">
+            <option selected hidden>Choose here</option>
+        </select>
+        <div id="posePanel">
+            <label for="boneSelect">Joint</label>
+            <select id="boneSelect">
+                <option value="">No joints</option>
+            </select>
+            <div id="rotationPanel">
+                <label>Rotation offset from rest (degrees)</label>
+                <div class="axis"><span>X</span><input type="range" id="rotX" min="-180" max="180" value="0" step="1"><input type="number" id="rotXNum" min="-180" max="180" value="0" step="1"></div>
+                <div class="axis"><span>Y</span><input type="range" id="rotY" min="-180" max="180" value="0" step="1"><input type="number" id="rotYNum" min="-180" max="180" value="0" step="1"></div>
+                <div class="axis"><span>Z</span><input type="range" id="rotZ" min="-180" max="180" value="0" step="1"><input type="number" id="rotZNum" min="-180" max="180" value="0" step="1"></div>
+                <button id="resetJoint" type="button">Reset Joint</button>
+                <button id="resetAll" type="button">Reset All Joints</button>
+            </div>
+        </div>
+        <p id="hint">T translate, R rotate, S scale. Delete removes the selected model. The corner axis sets the view and the grid plane.</p>
+        <div id="status"></div>
+    </aside>
+
+    <footer id="statusbar">
+        <span class="field"><span class="k">Model</span><span id="sbName">—</span></span>
+        <span class="field"><span class="k">Position</span><span id="sbPos">—</span></span>
+        <span class="field"><span class="k">Size</span><span id="sbSize">—</span></span>
+    </footer>
+    <div id="vertexLabel" hidden></div>
+
+    <div id="treeDialog" hidden>
+        <div id="treeHead">
+            <span>Object Tree</span>
+            <button id="treeClose" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="treeBody"></div>
+    </div>
+    <input id="fileInput" type="file" hidden accept=".fbx,.3ds,.obj,.wrl,.gltf,.glb,.dae,.bvh,.gcode,.stl">
+
+    <div id="exportDialog" hidden>
+        <div id="exportCard" role="dialog" aria-labelledby="exportHead">
+            <div id="exportHead">Export Model</div>
+            <label for="exportName">File name</label>
+            <input id="exportName" type="text" autocomplete="off" spellcheck="false">
+            <label for="exportFormat">Format</label>
+            <select id="exportFormat">
+                <option value="gltf">glTF (.gltf)</option>
+                <option value="glb">GLB (.glb)</option>
+                <option value="obj">OBJ (.obj)</option>
+                <option value="stl">STL (.stl)</option>
+            </select>
+            <div id="exportActions">
+                <button id="exportCancel" type="button">Cancel</button>
+                <button id="exportConfirm" type="button">Export</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { bindFileIO, closeExportDialog } from './js/fileio.js';
+import { attachView, bindView, bboxVisible, getUp, isViewAnimating, openTreeForSelection, placeViewport, rebuildAxes, rebuildGrid, refreshTree, renderViewHelper, setStatus, shouldIgnoreClick, stepView, syncViewHelperCenter, trackVertexSnap, updateSelectionReadout, updateVertexSnap, vertexSnapEnabled, viewportSize } from './js/view.js';
+import { bindCommon, detachGizmo, highlightXform, showBox, syncModelSelection, uniqueName } from './js/common.js';
+import { appendPoseMarkers, bindPose, clearPoseHelpers, getSelectedJoint, pickPose, poseTreePick, rebuildPoseFor, syncSlidersFromJoint, updatePoseHelpers } from './js/pose.js';
+import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/model.js';
+
+        var container, controls;
+        var camera, scene, renderer, light, dlight, lpos, cpos;
+        var sceneSize = 10;
+        var gridSize = 10;
+        var selected, box;
+        var clock = new THREE.Clock();
+        var mixers = [];
+        let transformControls;
+        let appMode = 'object';
+        let focusObject = null;
+
+        bindView({
+            getScene: () => scene,
+            getCamera: () => camera,
+            getRenderer: () => renderer,
+            getControls: () => controls,
+            getContainer: () => container,
+            getGridSize: () => gridSize,
+            getBox: () => box,
+            getSelected: () => selected,
+            setSelected: (value) => { selected = value; },
+            getFocusObject: () => focusObject,
+            setFocusObject: (value) => { focusObject = value; },
+            getAppMode: () => appMode,
+            getSelectedJoint,
+            poseTreePick,
+            onchangeSelected,
+            adaptToModels,
+            makeOrbitControls,
+            closeMenus,
+            isTransformObject
+        });
+        init();
+        renderer.domElement.addEventListener("click", onClick);
+        document.getElementById("fileBtn").addEventListener("click", (e) => toggleMenu('fileMenuWrap', e));
+        document.getElementById("viewBtn").addEventListener("click", (e) => toggleMenu('viewMenuWrap', e));
+        document.getElementById("modelBtn").addEventListener("click", (e) => toggleMenu('modelMenuWrap', e));
+        bindFileIO({
+            getSelected: () => selected,
+            getScene: () => scene,
+            setStatus,
+            closeMenus,
+            addModel,
+            animationSetup
+        });
+        bindCommon({
+            getScene: () => scene,
+            getBox: () => box,
+            setBox: (value) => { box = value; },
+            bboxVisible,
+            getTransformControls: () => transformControls
+        });
+        bindPose({
+            getSelected: () => selected,
+            setSelected: (value) => { selected = value; },
+            getScene: () => scene,
+            getMixers: () => mixers,
+            setStatus,
+            refreshTree,
+            onchangeSelected,
+            setFocusObject: (value) => { focusObject = value; },
+            getBox: () => box,
+            vertexSnapEnabled,
+            updateVertexSnap,
+            getTransformControls: () => transformControls
+        });
+        bindModel({
+            getSelected: () => selected,
+            setSelected: (value) => { selected = value; },
+            getScene: () => scene,
+            getMixers: () => mixers,
+            setMixers: (value) => { mixers = value; },
+            setFocusObject: (value) => { focusObject = value; },
+            onchangeSelected,
+            adaptToModels,
+            refreshTree
+        });
+        document.getElementById("modeObject").addEventListener("click", () => setMode('object'));
+        document.getElementById("modePose").addEventListener("click", () => setMode('pose'));
+        document.getElementById("toolMove").addEventListener("click", () => { closeMenus(); setTransformMode('translate'); });
+        document.getElementById("toolRotate").addEventListener("click", () => { closeMenus(); setTransformMode('rotate'); });
+        document.getElementById("toolScale").addEventListener("click", () => { closeMenus(); setTransformMode('scale'); });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.menu')) closeMenus();
+        });
+        window.addEventListener('keydown', onKeyDown);
+
+        animate();
+
+        function isTypingTarget(el) {
+            if (!el) return false;
+            const tag = el.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+        }
+
+        function onKeyDown(event) {
+            if (!document.getElementById('exportDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeExportDialog();
+                }
+                return;
+            }
+            if (isTypingTarget(event.target)) return;
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                deleteSelected();
+                return;
+            }
+            if (!transformControls) return;
+            const key = event.key.toLowerCase();
+            if (key === 't' || key === 'r' || key === 's') {
+                setTransformMode(key === 't' ? 'translate' : key === 'r' ? 'rotate' : 'scale');
+                return;
+            }
+            if (key === 'shift' || key === 'escape') {
+                if (key === 'escape') closeMenus();
+                detachGizmo();
+                return;
+            }
+            if (event.key.length === 1) detachGizmo();
+        }
+
+        function toggleMenu(id, e) {
+            e.stopPropagation();
+            const el = document.getElementById(id);
+            const was = el.classList.contains('open');
+            closeMenus();
+            if (!was) el.classList.add('open');
+        }
+
+        function closeMenus() {
+            document.querySelectorAll('.menu.open').forEach((el) => el.classList.remove('open'));
+        }
+
+        function setMode(mode) {
+            if (mode === appMode) return;
+            appMode = mode;
+            detachGizmo();
+            document.getElementById('modeObject').classList.toggle('active', mode === 'object');
+            document.getElementById('modePose').classList.toggle('active', mode === 'pose');
+            document.getElementById('posePanel').style.display = mode === 'pose' ? 'block' : 'none';
+            if (mode === 'pose') {
+                if (!selected) {
+                    const first = scene.children.find(o => o.userData && o.userData.isModel);
+                    if (first) {
+                        selected = first;
+                        syncModelSelection(first.name);
+                    }
+                }
+                if (selected) rebuildPoseFor(selected);
+                else setStatus('Import a model to pose it.');
+            } else {
+                clearPoseHelpers();
+                if (selected) onchangeSelected();
+            }
+        }
+
+        function setTransformMode(mode) {
+            const target = appMode === 'pose' ? getSelectedJoint() : selected;
+            if (!target || !transformControls) {
+                setStatus(appMode === 'pose' ? 'Select a joint to transform.' : 'Select a model to transform.');
+                return;
+            }
+            transformControls.attach(target);
+            transformControls.setMode(mode);
+            highlightXform(mode);
+        }
+
+        function onClick(event) {
+            if (shouldIgnoreClick(event)) return;
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+
+            const objects = [];
+            scene.traverse( function( object ) {
+                if ( object.isMesh && !isTransformObject( object ) && object.name !== 'joint-marker' ) objects.push( object );
+            } );
+            if (appMode === 'pose') appendPoseMarkers(objects);
+            const intersects = raycaster.intersectObjects(objects, true);
+            if (!intersects.length) return;
+            const hit = intersects[0].object;
+            if (appMode === 'pose') {
+                pickPose(hit);
+            } else {
+                let node = hit;
+                while (node.parent && node.parent !== scene) node = node.parent;
+                if (!node.userData || !node.userData.isModel) return;
+                selected = node;
+                onchangeSelected();
+                syncModelSelection(selected.name);
+            }
+        }
+
+        function isTransformObject( object ) {
+            let p = object;
+            while ( p ) {
+                if ( p.isTransformControlsRoot || p.isTransformControlsPlane || p.isTransformControlsGizmo ) return true;
+                p = p.parent;
+            }
+            return false;
+        }
+
+        function onchangeSelected(){
+            focusObject = selected || null;
+            if (transformControls && transformControls.object && transformControls.object !== selected) {
+                detachGizmo();
+            }
+            if (selected) showBox(selected, 0xff0000);
+            else showBox(null);
+            syncModelPanel();
+            setStatus(selected ? selected.name : '');
+            refreshTree();
+            openTreeForSelection();
+            if (appMode === 'pose') {
+                if (selected) rebuildPoseFor(selected);
+                else clearPoseHelpers();
+            }
+        }
+
+        function nameFromFile(filename) {
+            const dot = filename.lastIndexOf('.');
+            const base = (dot > 0 ? filename.slice(0, dot) : filename).trim() || 'model';
+            return uniqueName(base, null);
+        }
+
+        function addToModelSelect(name) {
+            var x = document.getElementById("Models");
+            var option = document.createElement("option");
+            option.text = name;
+            option.value = name;
+            option.selected = true;
+            x.add(option);
+        }
+
+        function addModel(model, filename){
+            model.userData.isModel = true;
+            model.name = nameFromFile(filename || 'model');
+            addToModelSelect(model.name);
+            scene.add( model );
+            selected = model;
+            onchangeSelected();
+            adaptToModels();
+        }
+
+        function niceNumber(value) {
+            if (!(value > 0) || !isFinite(value)) return 10;
+            const exp = Math.floor(Math.log10(value));
+            const pow = Math.pow(10, exp);
+            const n = value / pow;
+            let nice = 10;
+            if (n <= 1) nice = 1;
+            else if (n <= 2) nice = 2;
+            else if (n <= 5) nice = 5;
+            return nice * pow;
+        }
+
+        function modelBounds() {
+            const bb = new THREE.Box3();
+            let found = false;
+            scene.children.forEach(obj => {
+                if (obj.userData && obj.userData.isModel) {
+                    bb.expandByObject(obj);
+                    found = true;
+                }
+            });
+            return found && !bb.isEmpty() ? bb : null;
+        }
+
+        function adaptToModels(moveCamera = true) {
+            const up = getUp();
+            const bb = modelBounds();
+            let maxDim = 10;
+            if (!bb) {
+                gridSize = 10;
+            } else {
+                const size = bb.getSize(new THREE.Vector3());
+                maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                let reach = 0;
+                const mins = [bb.min.x, bb.min.y, bb.min.z];
+                const maxs = [bb.max.x, bb.max.y, bb.max.z];
+                for (let a = 0; a < 3; a++) {
+                    if (up[a]) continue;
+                    reach = Math.max(reach, Math.abs(mins[a]), Math.abs(maxs[a]));
+                }
+                reach = Math.max(reach, maxDim * 0.5);
+                gridSize = niceNumber(Math.max(reach * 2, 0.001) * 1.25);
+            }
+            sceneSize = Math.max(gridSize, maxDim);
+            rebuildGrid();
+            rebuildAxes();
+            const dist = Math.hypot(camera.position.x, camera.position.y, camera.position.z);
+            if (moveCamera && maxDim > dist * 0.8) {
+                const s = (maxDim * 1.4) / Math.max(dist, 0.001);
+                camera.position.multiplyScalar(s);
+                cpos = [camera.position.x, camera.position.y, camera.position.z];
+            }
+            camera.far = Math.max(gridSize * 8, maxDim * 8, dist * 6, 50);
+            camera.updateProjectionMatrix();
+            if (controls) {
+                controls.maxDistance = camera.far;
+                if (!isViewAnimating()) controls.update();
+            }
+            lpos = scalevec(Math.max(gridSize, maxDim) * 2, up);
+            if (light) light.position.set(lpos[0], lpos[1], lpos[2]);
+            if (dlight) dlight.position.set(lpos[0], lpos[1], lpos[2]);
+        }
+
+        function scalevec(a,x) {
+            var v = Array(x.length);
+            for(var i=0;i<x.length;i++){
+                v[i] = a*x[i];
+            }
+            return v;
+        }
+
+        function onDraggingChanged(event) {
+            if (!isViewAnimating()) controls.enabled = !event.value;
+        }
+
+        function makeOrbitControls(target) {
+            const t = target ? target.clone() : new THREE.Vector3();
+            if (controls) {
+                if (!target) t.copy(controls.target);
+                controls.dispose();
+            }
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.minDistance = 0.1;
+            controls.maxDistance = Math.max(camera.far || 50, 5 * sceneSize);
+            controls.target.copy(t);
+            controls.update();
+            syncViewHelperCenter(controls.target);
+        }
+
+        function init() {
+            container = document.createElement( 'div' );
+            container.id = 'viewport';
+            document.body.appendChild( container );
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color( 0xf0ffff );
+
+            const size = viewportSize();
+            camera = new THREE.PerspectiveCamera( 45, size.w / size.h, 0.01, sceneSize*10 );
+            camera.up.set(getUp()[0], getUp()[1], getUp()[2]);
+            cpos = scalevec(sceneSize,[1,1,1]);
+            camera.position.set( cpos[0],cpos[1],cpos[2]);
+            scene.add(camera)
+
+            lpos = scalevec(sceneSize*2, getUp());
+            light = new THREE.HemisphereLight( 0xffffff, 0x444444 );
+            light.position.set( lpos[0],lpos[1],lpos[2]);
+            scene.add( light );
+
+            dlight = new THREE.DirectionalLight( 0xffffff );
+            dlight.position.set( lpos[0],lpos[1],lpos[2] );
+            scene.add( dlight );
+
+            renderer = new THREE.WebGLRenderer( { antialias: true } );
+            renderer.setPixelRatio( window.devicePixelRatio );
+            renderer.setSize( size.w, size.h );
+            container.appendChild( renderer.domElement );
+            placeViewport();
+
+            makeOrbitControls(new THREE.Vector3());
+
+            transformControls = new TransformControls(camera, renderer.domElement);
+            transformControls.setSize(0.75);
+            scene.add(transformControls.getHelper());
+            transformControls.addEventListener('dragging-changed', onDraggingChanged);
+            transformControls.addEventListener('objectChange', () => {
+                if (box) box.update();
+                updateSelectionReadout();
+                if (vertexSnapEnabled()) updateVertexSnap();
+                const joint = getSelectedJoint();
+                if (appMode === 'pose' && joint && transformControls.object === joint) {
+                    syncSlidersFromJoint();
+                }
+            });
+
+            attachView();
+            adaptToModels();
+        }
+
+        function updateOrbitState() {
+            if (!transformControls || !controls || isViewAnimating()) return;
+            const hovering = transformControls.axis !== null;
+            const dragging = transformControls.dragging;
+            controls.enabled = !(hovering || dragging);
+        }
+
+        function animate() {
+            const dt = clock.getDelta();
+            if (isViewAnimating()) stepView(dt);
+            else {
+                updateOrbitState();
+                if (controls) controls.update();
+            }
+            if (box) box.update();
+            updateSelectionReadout();
+            trackVertexSnap();
+            updatePoseHelpers();
+            for ( var i = 0; i < mixers.length; i ++ ) {
+                mixers[ i ].update(dt);
+            }
+            renderer.render( scene, camera );
+            renderViewHelper();
+            requestAnimationFrame( animate );
+        }
+</script>
+</body>
+</html>
