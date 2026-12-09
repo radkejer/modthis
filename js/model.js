@@ -1,71 +1,180 @@
 import * as THREE from 'three';
-import { detachGizmo, eachMaterial, uniqueName } from './common.js';
-import { clearPoseHelpers, getPoseModel } from './pose.js';
+import { detachGizmo, eachMaterial, uniqueName } from './common.js?v=10';
+import { clearPoseHelpers, getPoseModel } from './pose.js?v=10';
 
 let app;
 let meshOpacity = 1;
 let noRepeat = false;
 let animState = '';
 
+const PRIMITIVES = {
+    plane: 'Plane',
+    box: 'Box',
+    sphere: 'Sphere',
+    icosahedron: 'Icosahedron',
+    cylinder: 'Cylinder',
+    cone: 'Cone',
+    torus: 'Torus',
+    tetrahedron: 'Tetrahedron'
+};
+const _normal = new THREE.Vector3();
+const _yAxis = new THREE.Vector3(0, 1, 0);
+
 // deps: getSelected, setSelected, getScene, getMixers, setMixers, setFocusObject,
-// onchangeSelected, adaptToModels, refreshTree
+// onchangeSelected, adaptToModels, refreshTree, forgetSketch, refreshSketchHosts,
+// addModel, getUp, getPlacementTarget
 export function bindModel(deps) {
     app = deps;
-    document.getElementById('Models').addEventListener('change', onSelectModel);
     document.getElementById('modelName').addEventListener('change', applyModelName);
     document.getElementById('modelColor').addEventListener('input', onModelColor);
     document.getElementById('modelOpacity').addEventListener('input', (e) => applyOpacity(e.target.value));
     document.getElementById('modelWire').addEventListener('change', (e) => applyWireframe(e.target.checked));
     document.getElementById('animOnce').addEventListener('change', onAnimOnce);
     document.getElementById('animClip').addEventListener('change', (e) => fadeToAction(e.target.value, 0.5));
+    const tools = document.getElementById('objectTools');
+    const primSlot = document.getElementById('primSlot');
+    const primBtn = document.getElementById('primBtn');
+    const primMenu = document.getElementById('primMenu');
+    const openPrimMenu = () => {
+        primMenu.hidden = false;
+        primBtn.setAttribute('aria-expanded', 'true');
+    };
+    const closePrimMenu = () => {
+        primMenu.hidden = true;
+        primBtn.setAttribute('aria-expanded', 'false');
+    };
+    primSlot.addEventListener('pointerenter', openPrimMenu);
+    primSlot.addEventListener('focusin', openPrimMenu);
+    primSlot.addEventListener('pointerleave', closePrimMenu);
+    primSlot.addEventListener('focusout', (e) => {
+        if (!primSlot.contains(e.relatedTarget)) closePrimMenu();
+    });
+    primBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            closePrimMenu();
+            primBtn.blur();
+        }
+    });
+    tools.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-primitive]');
+        if (!btn || tools.hidden) return;
+        addPrimitive(btn.dataset.primitive);
+        closePrimMenu();
+    });
 }
 
-function onSelectModel() {
-    const name = document.getElementById('Models').value;
-    const next = app.getScene().getObjectByName(name);
-    if (!next) return;
-    app.setSelected(next);
-    app.onchangeSelected();
+function workNormal(target) {
+    const up = app.getUp ? app.getUp() : null;
+    if (up) target.set(up[0] || 0, up[1] || 0, up[2] || 0);
+    else target.set(0, 1, 0);
+    if (target.lengthSq() < 1e-12) target.set(0, 1, 0);
+    return target.normalize();
+}
+
+function primitiveGeometry(kind) {
+    switch (kind) {
+        case 'plane': {
+            const geo = new THREE.PlaneGeometry(2, 2);
+            geo.rotateX(-Math.PI / 2);
+            return geo;
+        }
+        case 'box':
+            return new THREE.BoxGeometry(1, 1, 1);
+        case 'sphere':
+            return new THREE.SphereGeometry(0.5, 32, 16);
+        case 'icosahedron':
+            return new THREE.IcosahedronGeometry(0.5, 0);
+        case 'cylinder':
+            return new THREE.CylinderGeometry(0.5, 0.5, 1, 32);
+        case 'cone':
+            return new THREE.ConeGeometry(0.5, 1, 32);
+        case 'torus': {
+            const geo = new THREE.TorusGeometry(0.4, 0.15, 16, 40);
+            geo.rotateX(Math.PI / 2);
+            return geo;
+        }
+        case 'tetrahedron':
+            return new THREE.TetrahedronGeometry(0.5, 0);
+        default:
+            return null;
+    }
+}
+
+function addPrimitive(kind) {
+    const geo = primitiveGeometry(kind);
+    if (!geo || !app.addModel) return;
+    const material = new THREE.MeshStandardMaterial({
+        color: 0xb7c0c4,
+        roughness: 0.7,
+        metalness: 0.04,
+        side: kind === 'plane' ? THREE.DoubleSide : THREE.FrontSide
+    });
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.userData.primitive = kind;
+    geo.computeBoundingBox();
+    const lift = -geo.boundingBox.min.y;
+    workNormal(_normal);
+    mesh.quaternion.setFromUnitVectors(_yAxis, _normal);
+    const target = app.getPlacementTarget ? app.getPlacementTarget() : new THREE.Vector3();
+    mesh.position.copy(target).addScaledVector(_normal, isFinite(lift) ? lift : 0);
+    app.addModel(mesh, PRIMITIVES[kind] || 'Primitive');
+}
+
+function editTargets() {
+    const list = app.getSelection ? app.getSelection() : null;
+    if (list && list.length) return list.filter(Boolean);
+    const selected = app.getSelected();
+    return selected ? [selected] : [];
 }
 
 export function deleteSelected() {
-    const selected = app.getSelected();
-    if (selected && selected.parent) {
-        detachGizmo();
-        if (getPoseModel() === selected) clearPoseHelpers();
-        const p = selected.parent;
-        const select = document.getElementById('Models');
-        for (let i = select.options.length - 1; i >= 0; i--) {
-            if (select.options[i].value === selected.name) select.remove(i);
+    const list = editTargets().slice();
+    if (!list.length) return;
+    if (app.releaseSelectionPivot) app.releaseSelectionPivot();
+    detachGizmo();
+    list.forEach((obj) => {
+        if (getPoseModel() === obj) clearPoseHelpers();
+        if (obj.userData && obj.userData.isModel) {
+            app.setMixers(app.getMixers().filter(object => object._root !== obj));
         }
-        select.selectedIndex = 0;
-        app.setMixers(app.getMixers().filter(object => object._root !== selected));
-        p.remove(selected);
+        if (app.forgetSketch) app.forgetSketch(obj);
+        if (obj.parent) obj.parent.remove(obj);
+    });
+    if (app.setSelection) app.setSelection([]);
+    else {
         app.setSelected(undefined);
         app.setFocusObject(null);
         app.onchangeSelected();
-        app.adaptToModels();
     }
+    app.adaptToModels();
 }
 
 function firstColorMaterial(obj) {
     let found = null;
+    let sketchFound = null;
     obj.traverse((node) => {
+        const sketch = node.userData && node.userData.sketch;
         eachMaterial(node, function (m) {
-            if (!found && m.color) found = m;
+            if (!m.color) return;
+            if (sketch) {
+                if (!sketchFound) sketchFound = m;
+            } else if (!found) found = m;
         });
     });
-    return found;
+    return found || sketchFound;
 }
 
 export function syncModelPanel() {
-    const selected = app.getSelected();
+    const targets = editTargets();
+    const selected = targets[0];
     const nameInput = document.getElementById('modelName');
     const colorInput = document.getElementById('modelColor');
     const opacityInput = document.getElementById('modelOpacity');
     const wireInput = document.getElementById('modelWire');
-    const has = !!selected;
-    nameInput.disabled = !has;
+    const has = targets.length > 0;
+    const single = targets.length === 1;
+    nameInput.disabled = !single;
     colorInput.disabled = !has;
     opacityInput.disabled = !has;
     wireInput.disabled = !has;
@@ -76,8 +185,9 @@ export function syncModelPanel() {
         document.getElementById('opacityRow').hidden = false;
         return;
     }
-    if (document.activeElement !== nameInput) nameInput.value = selected.name;
-    const colorMat = firstColorMaterial(selected);
+    if (document.activeElement !== nameInput) nameInput.value = single ? selected.name : '';
+    let colorMat = null;
+    for (let i = 0; i < targets.length && !colorMat; i++) colorMat = firstColorMaterial(targets[i]);
     document.getElementById('colorRow').hidden = !colorMat;
     document.getElementById('opacityRow').hidden = !colorMat;
     if (colorMat) {
@@ -86,7 +196,9 @@ export function syncModelPanel() {
         opacityInput.value = shown;
         document.getElementById('opacityVal').textContent = Number(shown).toFixed(2);
     }
-    wireInput.checked = !!selected.userData.wireframe;
+    const wires = targets.map((obj) => !!(obj.userData && obj.userData.wireframe));
+    wireInput.indeterminate = wires.some(Boolean) && !wires.every(Boolean);
+    wireInput.checked = wires.every(Boolean);
     const animBlock = document.getElementById('animBlock');
     const clip = document.getElementById('animClip');
     if (selected.states && selected.states.length) {
@@ -108,6 +220,7 @@ export function syncModelPanel() {
 }
 
 function applyModelName() {
+    if (editTargets().length !== 1) return;
     const selected = app.getSelected();
     if (!selected) return;
     const input = document.getElementById('modelName');
@@ -123,51 +236,50 @@ function applyModelName() {
         return;
     }
     selected.name = next;
-    const select = document.getElementById('Models');
-    for (const option of select.options) {
-        if (option.value === old) {
-            option.text = next;
-            option.value = next;
-        }
-    }
     input.value = next;
+    if (app.refreshSketchHosts) app.refreshSketchHosts();
     app.refreshTree();
 }
 
-function onModelColor(e) {
-    const selected = app.getSelected();
-    if (!selected) return;
-    selected.traverse((obj) => {
-        if (obj.name === 'joint-marker') return;
-        eachMaterial(obj, (m) => { if (m.color) m.color.set(e.target.value); });
-    });
-}
-
-function applyOpacity(value) {
-    const selected = app.getSelected();
-    if (!selected) return;
-    const v = parseFloat(value);
-    if (Number.isNaN(v)) return;
-    meshOpacity = v;
-    document.getElementById('opacityVal').textContent = v.toFixed(2);
-    selected.traverse((obj) => {
-        if (obj.name === 'joint-marker') return;
-        eachMaterial(obj, (m) => {
-            if (m.userData._savedOpacity !== undefined) m.userData._savedOpacity = v;
-            m.opacity = v;
-            m.transparent = v <= 0.99;
-            m.needsUpdate = true;
+function paintTargets(fn) {
+    editTargets().forEach((selected) => {
+        selected.traverse((obj) => {
+            if (obj.name === 'joint-marker') return;
+            eachMaterial(obj, fn);
         });
     });
 }
 
+function onModelColor(e) {
+    if (!editTargets().length) return;
+    paintTargets((m) => { if (m.color) m.color.set(e.target.value); });
+}
+
+function applyOpacity(value) {
+    if (!editTargets().length) return;
+    const v = parseFloat(value);
+    if (Number.isNaN(v)) return;
+    meshOpacity = v;
+    document.getElementById('opacityVal').textContent = v.toFixed(2);
+    paintTargets((m) => {
+        if (m.userData._savedOpacity !== undefined) m.userData._savedOpacity = v;
+        m.opacity = v;
+        m.transparent = v <= 0.99;
+        m.needsUpdate = true;
+    });
+}
+
 function applyWireframe(on) {
-    const selected = app.getSelected();
-    if (!selected) return;
-    selected.userData.wireframe = on;
-    selected.traverse((obj) => {
-        if (!obj.isMesh || obj.name === 'joint-marker') return;
-        eachMaterial(obj, (m) => { m.wireframe = on; });
+    const targets = editTargets();
+    if (!targets.length) return;
+    targets.forEach((selected) => {
+        selected.userData.wireframe = on;
+        selected.traverse((obj) => {
+            if (obj.name === 'joint-marker') return;
+            eachMaterial(obj, (m) => {
+                if ('wireframe' in m) m.wireframe = on;
+            });
+        });
     });
 }
 

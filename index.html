@@ -58,6 +58,8 @@
             z-index: 21;
         }
         .menu.open .menu-panel { display: block; }
+        #fileMenu { min-width: 320px; }
+        #fileMenu .menu-row { white-space: nowrap; }
         .menu-item, .menu-row {
             display: flex;
             align-items: center;
@@ -74,9 +76,19 @@
         }
         .menu-item:hover, .menu-row:hover { background: var(--wash); }
         .menu-item.active, .menu-item.active:hover { background: #222; color: #fff; }
+        .menu-item kbd {
+            margin-left: auto;
+            padding-left: 16px;
+            font: 12px sans-serif;
+            color: #667;
+        }
+        .menu-item.active kbd, .menu-item.active:hover kbd { color: #ddd; }
         .menu-sep { height: 1px; background: #e2e8e8; margin: 4px 0; }
         .menu-note { padding: 4px 12px 2px; color: #555; font: 11px sans-serif; letter-spacing: 0.02em; }
         .menu-row input[type="text"], .menu-row select { flex: 1; min-width: 0; font: 13px sans-serif; }
+        .menu-row input[type="number"] { width: 92px; margin-left: auto; font: 13px sans-serif; box-sizing: border-box; }
+        #viewMenu { min-width: 280px; }
+        #viewMenu .menu-row { white-space: nowrap; }
         .menu-row input[type="color"] { width: 36px; height: 22px; padding: 0; border: 1px solid #aaa; background: #fff; }
         .menu-row input[type="range"] { flex: 1; }
         .menu-row span.val { width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: #333; }
@@ -94,29 +106,100 @@
             overflow: auto;
             font: 13px sans-serif;
         }
-        #modes { display: flex; margin-bottom: 12px; }
-        #modes button {
-            flex: 1;
+        #modes { margin-bottom: 12px; }
+        #modes label { display: block; margin: 0 0 3px; }
+        #modeSlot { position: relative; height: 26px; }
+        #modeSelect {
+            width: 100%;
+            height: 26px;
+            box-sizing: border-box;
+            font: 13px sans-serif;
+            color: var(--ink);
+            background: #fff;
+            border: 1px solid #888;
+            border-radius: 4px;
+        }
+        #modeSelect.open-list {
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 6;
+            height: auto;
+            background: #fff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+        }
+        #objectPick[hidden], #sketchPanel[hidden], #objectTools[hidden] { display: none; }
+        #objectTools, #sketchTools, #poseActions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 8px; }
+        #objectTools [hidden] { display: none !important; }
+        #toolbar label { display: block; margin: 8px 0 3px; font: 13px sans-serif; }
+        #toolbar #modes label { margin: 0 0 3px; }
+        #toolbar label.field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0 0;
+        }
+        #toolbar label.field input[type="range"],
+        #toolbar label.field select { flex: 1; min-width: 0; margin: 0; }
+        #toolbar label.field input[type="color"] { flex: none; }
+        #objectTools input[type="text"],
+        #objectTools select,
+        #boneSelect {
+            width: 100%;
+            box-sizing: border-box;
+            font: 13px sans-serif;
+        }
+        #objectTools label.field select { width: auto; }
+        #objectTools .val { width: 36px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+        #toolbar select, #toolbar button, #toolbar input[type="text"], #toolbar input[type="number"] { font: 13px sans-serif; }
+        #objectTools button, #sketchTools button, #posePanel button, #primMenu button {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
             font: 13px sans-serif;
             padding: 5px 8px;
             cursor: pointer;
             border: 1px solid #888;
             background: #fff;
+            text-align: left;
+            color: var(--ink);
         }
-        #modes button:first-child { border-radius: 4px 0 0 4px; }
-        #modes button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
-        #modes button.active { background: #222; color: #fff; border-color: #222; }
-        #toolbar label { display: block; margin: 8px 0 3px; }
-        #toolbar select, #toolbar button { font: 13px sans-serif; }
-        #Models, #boneSelect { width: 100%; }
+        #objectTools button:hover, #sketchTools button:hover, #posePanel button:hover, #primMenu button:hover { background: var(--wash); }
+        #objectTools button.active, #objectTools button.active:hover,
+        #sketchTools button.active, #sketchTools button.active:hover { background: #222; color: #fff; border-color: #222; }
+        #primSlot { position: relative; }
+        #primBtn::after { content: "▾"; float: right; color: #667; }
+        #primMenu {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            z-index: 6;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #888;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+        }
+        #primMenu[hidden] { display: none; }
+        #primMenu button { border: none; }
+        #sketchPanel input[type="color"], #objectTools input[type="color"] {
+            width: 36px;
+            height: 22px;
+            padding: 0;
+            border: 1px solid #aaa;
+            background: #fff;
+            box-sizing: border-box;
+        }
+        #sketchCursor { margin-top: 8px; font: 13px ui-monospace, monospace; color: #333; }
         #posePanel { display: none; }
         #rotationPanel { display: none; }
-        .axis { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+        .axis { display: flex; align-items: center; gap: 6px; margin: 2px 0; font: 13px sans-serif; }
         .axis span { width: 14px; font-weight: bold; }
         .axis input[type="range"] { flex: 1; }
-        .axis input[type="number"] { width: 58px; }
-        #hint { font-size: 12px; color: #333; margin: 8px 0 0; }
+        .axis input[type="number"] { width: 64px; box-sizing: border-box; }
         #status { margin-top: 12px; font: 12px monospace; white-space: pre-wrap; color: #333; }
+        #status:empty { display: none; margin: 0; }
         #treeDialog {
             position: absolute;
             top: 48px;
@@ -143,7 +226,16 @@
         }
         #treeClose { border: none; background: transparent; font-size: 16px; cursor: pointer; line-height: 1; }
         #treeBody { overflow: auto; padding: 4px 0 8px; font: 12px monospace; }
-        .tree-row { padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+        .tree-row {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .tree-twist { flex: none; width: 12px; text-align: center; color: #456; }
         .tree-row:hover { background: #f3fbfb; }
         .tree-row.selected { background: #cfe8c8; }
         #viewport { position: absolute; }
@@ -181,6 +273,14 @@
             text-overflow: ellipsis;
             max-width: 28vw;
         }
+        #marquee {
+            position: fixed;
+            z-index: 30;
+            box-sizing: border-box;
+            border: 1px solid #1a73e8;
+            background: rgba(26, 115, 232, 0.15);
+            pointer-events: none;
+        }
         #vertexLabel {
             position: absolute;
             z-index: 8;
@@ -192,7 +292,7 @@
             font: 12px ui-monospace, monospace;
             white-space: nowrap;
         }
-        #exportDialog {
+        #exportDialog, #helpDialog, #imageDialog {
             position: absolute;
             inset: 0;
             z-index: 40;
@@ -201,8 +301,8 @@
             justify-content: center;
             background: rgba(20, 40, 40, 0.28);
         }
-        #exportDialog[hidden] { display: none; }
-        #exportCard {
+        #exportDialog[hidden], #helpDialog[hidden], #imageDialog[hidden] { display: none; }
+        #exportCard, #helpCard, #imageCard {
             width: 320px;
             box-sizing: border-box;
             background: #fff;
@@ -212,21 +312,25 @@
             font: 13px sans-serif;
             color: var(--ink);
         }
-        #exportHead {
+        #helpCard { width: 440px; }
+        #exportHead, #helpHead, #imageHead {
             margin: -12px -14px 12px;
             padding: 6px 10px;
             background: var(--wash);
             border-bottom: 1px solid var(--line);
         }
-        #exportCard label { display: block; margin: 8px 0 0; }
-        #exportCard input[type="text"], #exportCard select {
+        #exportCard label, #imageCard label { display: block; margin: 8px 0 0; }
+        #exportCard input[type="text"], #exportCard select, #imageCard input[type="number"], #imageCard input[type="file"] {
             width: 100%;
             box-sizing: border-box;
             margin-top: 3px;
             font: 13px sans-serif;
         }
-        #exportActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-        #exportActions button {
+        #helpCard h2 { font: 600 13px sans-serif; margin: 12px 0 4px; }
+        #helpCard h2:first-of-type { margin-top: 0; }
+        #helpCard p { margin: 0; line-height: 1.45; }
+        #exportActions, #helpActions, #imageActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+        #exportActions button, #helpActions button, #imageActions button {
             font: 13px sans-serif;
             padding: 5px 12px;
             cursor: pointer;
@@ -234,7 +338,7 @@
             background: #fff;
             color: var(--ink);
         }
-        #exportActions #exportConfirm { background: #222; color: #fff; border-color: #222; }
+        #exportActions #exportConfirm, #helpActions #helpClose, #imageActions #imageLoad { background: #222; color: #fff; border-color: #222; }
     </style>
 </head>
 
@@ -246,6 +350,8 @@
                 <button id="menuImport" class="menu-item" type="button">Import</button>
                 <button id="menuExport" class="menu-item" type="button">Export</button>
                 <button id="menuExportScene" class="menu-item" type="button">Export Scene</button>
+                <div class="menu-sep"></div>
+                <label class="menu-row" title="Leave file numbers in scene meters. Unchecked, DXF follows the units stored in the file and unitless files follow the View units."><input type="checkbox" id="fileNoAutoscale"> Disable autoscale on import/export</label>
             </div>
         </div>
         <div class="menu" id="viewMenuWrap">
@@ -253,9 +359,21 @@
             <div class="menu-panel" id="viewMenu">
                 <label class="menu-row"><input type="checkbox" id="viewAxis" checked> Axes</label>
                 <label class="menu-row"><input type="checkbox" id="viewGrid" checked> Grid</label>
-                <label class="menu-row"><input type="checkbox" id="viewBbox" checked> Bounding box</label>
+                <label class="menu-row" title="Fit the overall grid to the models. The grid tic stays as entered once you change it."><input type="checkbox" id="viewGridAuto" checked> Auto grid size</label>
+                <label class="menu-row" title="Distance between grid lines, in the current View units.">Grid tic (<span id="gridTicUnit">m</span>) <input type="number" id="gridTic" min="0" step="0.001" value="1"></label>
+                <label class="menu-row" title="Overall width of the grid, in the current View units. Filled in automatically while Auto grid size is on.">Grid size (<span id="gridSizeUnit">m</span>) <input type="number" id="gridSize" min="0" step="0.001" value="10" disabled></label>
+                <label class="menu-row" title="Snap on the grid plane, in the current View units. Default is one tenth of the grid tic. 0 turns snap off.">Snap size (<span id="sketchSnapUnit">m</span>) <input type="number" id="sketchSnap" min="0" step="0.001" value="0.1"></label>
                 <label class="menu-row" title="Highlight the closest vertex within 10 pixels of the pointer"><input type="checkbox" id="viewVertex"> Nearest vertex</label>
                 <label class="menu-row">Background <input type="color" id="viewBackground" value="#f0ffff"></label>
+                <label class="menu-row">Units
+                    <select id="viewUnits">
+                        <option value="m" selected>meters</option>
+                        <option value="mm">millimeters</option>
+                        <option value="cm">centimeters</option>
+                        <option value="ft">feet</option>
+                        <option value="in">inches</option>
+                    </select>
+                </label>
                 <div class="menu-sep"></div>
                 <div class="menu-note">Grid plane</div>
                 <label class="menu-row"><input type="radio" name="workPlane" value="y" checked> XZ, Y up</label>
@@ -265,35 +383,54 @@
                 <button id="menuTree" class="menu-item" type="button">Object Tree</button>
             </div>
         </div>
-        <div class="menu" id="modelMenuWrap">
-            <button id="modelBtn" class="menu-label" type="button">Model</button>
-            <div class="menu-panel" id="modelMenu">
-                <label class="menu-row">Name <input type="text" id="modelName" disabled></label>
-                <label class="menu-row" id="colorRow">Color <input type="color" id="modelColor" value="#000000"></label>
-                <label class="menu-row" id="opacityRow">Opacity <input type="range" id="modelOpacity" min="0.1" max="1" step="0.01" value="1"><span class="val" id="opacityVal">1.00</span></label>
-                <label class="menu-row"><input type="checkbox" id="modelWire"> Wireframe</label>
-                <div class="menu-sep"></div>
-                <button id="toolMove" class="menu-item" type="button">Move</button>
-                <button id="toolRotate" class="menu-item" type="button">Rotate</button>
-                <button id="toolScale" class="menu-item" type="button">Scale</button>
-                <div id="animBlock" hidden>
-                    <div class="menu-sep"></div>
-                    <label class="menu-row"><input type="checkbox" id="animOnce"> Play once</label>
-                    <label class="menu-row">Clip <select id="animClip"></select></label>
-                </div>
+        <div class="menu" id="infoMenuWrap">
+            <button id="infoBtn" class="menu-label" type="button">Info</button>
+            <div class="menu-panel" id="infoMenu">
+                <button id="menuHelp" class="menu-item" type="button">Help</button>
             </div>
         </div>
     </div>
 
     <aside id="toolbar">
         <div id="modes">
-            <button id="modeObject" type="button" class="active">Object</button>
-            <button id="modePose" type="button">Pose</button>
+            <label for="modeSelect">Mode</label>
+            <div id="modeSlot">
+                <select id="modeSelect">
+                    <option value="object" selected>Object</option>
+                    <option value="pose">Pose</option>
+                    <option value="sketch">Sketch</option>
+                </select>
+            </div>
         </div>
-        <label for="Models">Select Model</label>
-        <select id="Models">
-            <option selected hidden>Choose here</option>
-        </select>
+        <div id="objectPick">
+            <div id="objectTools">
+                <label for="modelName">Name</label>
+                <input type="text" id="modelName" disabled>
+                <label class="field" id="colorRow">Color <input type="color" id="modelColor" value="#000000"></label>
+                <label class="field" id="opacityRow">Opacity <input type="range" id="modelOpacity" min="0.1" max="1" step="0.01" value="1"><span class="val" id="opacityVal">1.00</span></label>
+                <label class="field"><input type="checkbox" id="modelWire"> Wireframe</label>
+                <button id="toolMove" type="button" title="Translate (T)">Move</button>
+                <button id="toolRotate" type="button" title="Rotate (R)">Rotate</button>
+                <button id="toolScale" type="button" title="Scale (S)">Scale</button>
+                <button type="button" data-primitive="plane">Plane</button>
+                <button type="button" data-primitive="box">Box</button>
+                <div id="primSlot">
+                    <button type="button" id="primBtn" aria-haspopup="menu" aria-expanded="false">Primitives</button>
+                    <div id="primMenu" hidden role="menu">
+                        <button type="button" data-primitive="sphere" role="menuitem">Sphere</button>
+                        <button type="button" data-primitive="icosahedron" role="menuitem">Icosahedron</button>
+                        <button type="button" data-primitive="cylinder" role="menuitem">Cylinder</button>
+                        <button type="button" data-primitive="cone" role="menuitem">Cone</button>
+                        <button type="button" data-primitive="torus" role="menuitem">Torus</button>
+                        <button type="button" data-primitive="tetrahedron" role="menuitem">Tetrahedron</button>
+                    </div>
+                </div>
+                <div id="animBlock" hidden>
+                    <label class="field"><input type="checkbox" id="animOnce"> Play once</label>
+                    <label class="field">Clip <select id="animClip"></select></label>
+                </div>
+            </div>
+        </div>
         <div id="posePanel">
             <label for="boneSelect">Joint</label>
             <select id="boneSelect">
@@ -304,11 +441,28 @@
                 <div class="axis"><span>X</span><input type="range" id="rotX" min="-180" max="180" value="0" step="1"><input type="number" id="rotXNum" min="-180" max="180" value="0" step="1"></div>
                 <div class="axis"><span>Y</span><input type="range" id="rotY" min="-180" max="180" value="0" step="1"><input type="number" id="rotYNum" min="-180" max="180" value="0" step="1"></div>
                 <div class="axis"><span>Z</span><input type="range" id="rotZ" min="-180" max="180" value="0" step="1"><input type="number" id="rotZNum" min="-180" max="180" value="0" step="1"></div>
-                <button id="resetJoint" type="button">Reset Joint</button>
-                <button id="resetAll" type="button">Reset All Joints</button>
+                <div id="poseActions">
+                    <button id="resetJoint" type="button">Reset Joint</button>
+                    <button id="resetAll" type="button">Reset All Joints</button>
+                </div>
             </div>
         </div>
-        <p id="hint">T translate, R rotate, S scale. Delete removes the selected model. The corner axis sets the view and the grid plane.</p>
+        <div id="sketchPanel" hidden>
+            <div id="sketchTools">
+                <button type="button" data-tool="select" class="active">Select</button>
+                <button type="button" data-tool="point">Point</button>
+                <button type="button" data-tool="line">Line</button>
+                <button type="button" data-tool="spline">Spline</button>
+                <button type="button" data-tool="polygon">Polygon</button>
+                <button type="button" data-tool="rectangle">Rectangle</button>
+                <button type="button" data-tool="circle">Circle</button>
+                <button type="button" data-tool="image">Image Load</button>
+            </div>
+            <label class="field" for="sketchPointSize">Point size <span id="sketchPointVal">3</span><input id="sketchPointSize" type="range" min="1" max="24" step="1" value="3"></label>
+            <label class="field" for="sketchColor">Drawing color <input id="sketchColor" type="color" value="#0066ff"></label>
+            <label class="field" for="sketchOpacity">Opacity <span id="sketchOpacityVal">100%</span><input id="sketchOpacity" type="range" min="0" max="1" step="0.05" value="1"></label>
+            <div id="sketchCursor">Cursor —</div>
+        </div>
         <div id="status"></div>
     </aside>
 
@@ -318,6 +472,7 @@
         <span class="field"><span class="k">Size</span><span id="sbSize">—</span></span>
     </footer>
     <div id="vertexLabel" hidden></div>
+    <div id="marquee" hidden></div>
 
     <div id="treeDialog" hidden>
         <div id="treeHead">
@@ -326,7 +481,7 @@
         </div>
         <div id="treeBody"></div>
     </div>
-    <input id="fileInput" type="file" hidden accept=".fbx,.3ds,.obj,.wrl,.gltf,.glb,.dae,.bvh,.gcode,.stl">
+    <input id="fileInput" type="file" hidden accept=".fbx,.3ds,.obj,.wrl,.gltf,.glb,.dae,.bvh,.gcode,.stl,.dxf">
 
     <div id="exportDialog" hidden>
         <div id="exportCard" role="dialog" aria-labelledby="exportHead">
@@ -339,10 +494,40 @@
                 <option value="glb">GLB (.glb)</option>
                 <option value="obj">OBJ (.obj)</option>
                 <option value="stl">STL (.stl)</option>
+                <option value="dxf">DXF (.dxf)</option>
             </select>
             <div id="exportActions">
                 <button id="exportCancel" type="button">Cancel</button>
                 <button id="exportConfirm" type="button">Export</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageDialog" hidden>
+        <div id="imageCard" role="dialog" aria-labelledby="imageHead">
+            <div id="imageHead">Load Image</div>
+            <label for="imageFile">Image</label>
+            <input id="imageFile" type="file" accept="image/*">
+            <label for="imageWidth">Width X (<span id="imageWidthUnit">m</span>)</label>
+            <input id="imageWidth" type="number" min="0" step="0.001">
+            <div id="imageActions">
+                <button id="imageCancel" type="button">Cancel</button>
+                <button id="imageLoad" type="button">Load</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="helpDialog" hidden>
+        <div id="helpCard" role="dialog" aria-labelledby="helpHead">
+            <div id="helpHead">Help</div>
+            <h2>Object</h2>
+            <p>Middle mouse orbits, right mouse pans. T translate, R rotate, S scale. Delete removes the selected model. The corner axis sets the view and the grid plane. Plane, Box, and Primitives add a shape on the grid. Click selects one object. Drag a box to select several. Shift adds to the selection. In the object tree, click an item to select it, or a parent to select that whole branch.</p>
+            <h2>Pose</h2>
+            <p>Middle mouse orbits, right mouse pans. T translate, R rotate, S scale the selected joint. Delete removes the model.</p>
+            <h2>Sketch</h2>
+            <p>Middle mouse orbits, right mouse pans, wheel zooms. Each finished point, line, or shape is its own object and uses the grid plane. Image Load places a picture on that plane. Width X is the picture’s width in the current units and starts at the grid size.</p>
+            <div id="helpActions">
+                <button id="helpClose" type="button">Close</button>
             </div>
         </div>
     </div>
@@ -362,22 +547,47 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { bindFileIO, closeExportDialog } from './js/fileio.js';
-import { attachView, bindView, bboxVisible, getUp, isViewAnimating, openTreeForSelection, placeViewport, rebuildAxes, rebuildGrid, refreshTree, renderViewHelper, setStatus, shouldIgnoreClick, stepView, syncViewHelperCenter, trackVertexSnap, updateSelectionReadout, updateVertexSnap, vertexSnapEnabled, viewportSize } from './js/view.js';
-import { bindCommon, detachGizmo, highlightXform, showBox, syncModelSelection, uniqueName } from './js/common.js';
-import { appendPoseMarkers, bindPose, clearPoseHelpers, getSelectedJoint, pickPose, poseTreePick, rebuildPoseFor, syncSlidersFromJoint, updatePoseHelpers } from './js/pose.js';
-import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/model.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { bindFileIO, closeExportDialog } from './js/fileio.js?v=12';
+import { assignAutoGridSize, attachView, bindView, bboxVisible, frameWorkPlane, getUp, gridSizeMeters, gridTicMeters, isViewAnimating, openTreeForSelection, placeViewport, pointerInViewGizmo, rebuildAxes, rebuildGrid, refreshTree, renderViewHelper, setStatus, shouldIgnoreClick, stepView, syncViewHelperCenter, trackVertexSnap, updateSelectionReadout, updateVertexSnap, vertexSnapEnabled, viewportSize } from './js/view.js?v=13';
+import { bindCommon, detachGizmo, highlightXform, modelRootOf, showSelection, syncModelSelection, uniqueName } from './js/common.js?v=10';
+import { appendPoseMarkers, bindPose, clearPoseHelpers, getSelectedJoint, pickPose, poseTreePick, rebuildPoseFor, syncSlidersFromJoint, updatePoseHelpers } from './js/pose.js?v=10';
+import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/model.js?v=10';
+import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSketchHosts, setSketchActive, syncSketchGrid, transformSketchPoint, updateSketchDependents, updateSketchFrame, writeObjectBounds } from './js/sketch.js?v=13';
 
         var container, controls;
         var camera, scene, renderer, light, dlight, lpos, cpos;
         var sceneSize = 10;
-        var gridSize = 10;
         var selected, box;
+        var selection = [];
+        var selectionPivot = null;
+        var marqueeDrag = null;
+        var suppressClick = false;
         var clock = new THREE.Clock();
         var mixers = [];
         let transformControls;
+        let composer;
+        let outlinePass;
         let appMode = 'object';
         let focusObject = null;
+        const _marqueeCorner = new THREE.Vector3();
+        const _pickBounds = new THREE.Box3();
+        const _pickPart = new THREE.Box3();
+        const _marqueeView = new THREE.Vector3();
+        const _scalePoint = new THREE.Vector3();
+        const _scaleTip = new THREE.Vector3();
+        const _scaleQuat = new THREE.Quaternion();
+        const UNIFORM_SCALE_PIXELS = 240;
+        let scalePointer = { x: 0, y: 0 };
+        let uniformScale = null;
+
+        function assignSelected(value) {
+            selected = value || undefined;
+            selection = selected ? [selected] : [];
+        }
 
         bindView({
             getScene: () => scene,
@@ -385,10 +595,12 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             getRenderer: () => renderer,
             getControls: () => controls,
             getContainer: () => container,
-            getGridSize: () => gridSize,
             getBox: () => box,
             getSelected: () => selected,
-            setSelected: (value) => { selected = value; },
+            setSelected: assignSelected,
+            getSelection: () => selection,
+            setSelection: (list) => setSelection(list),
+            getSelectionPivot: () => selectionPivot,
             getFocusObject: () => focusObject,
             setFocusObject: (value) => { focusObject = value; },
             getAppMode: () => appMode,
@@ -398,13 +610,26 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             adaptToModels,
             makeOrbitControls,
             closeMenus,
-            isTransformObject
+            isTransformObject,
+            onWorkPlaneChanged: () => cancelSketchDraft(),
+            onViewportResize: () => resizeComposer()
         });
         init();
         renderer.domElement.addEventListener("click", onClick);
+        renderer.domElement.addEventListener("pointerdown", onMarqueeDown);
+        window.addEventListener("pointermove", onMarqueeMove);
+        window.addEventListener("pointerup", onMarqueeUp);
+        window.addEventListener("pointercancel", onMarqueeUp);
         document.getElementById("fileBtn").addEventListener("click", (e) => toggleMenu('fileMenuWrap', e));
         document.getElementById("viewBtn").addEventListener("click", (e) => toggleMenu('viewMenuWrap', e));
-        document.getElementById("modelBtn").addEventListener("click", (e) => toggleMenu('modelMenuWrap', e));
+        document.getElementById("infoBtn").addEventListener("click", (e) => toggleMenu('infoMenuWrap', e));
+        document.getElementById("menuHelp").addEventListener("click", () => {
+            closeMenus();
+            document.getElementById('helpDialog').hidden = false;
+        });
+        document.getElementById("helpClose").addEventListener("click", () => {
+            document.getElementById('helpDialog').hidden = true;
+        });
         bindFileIO({
             getSelected: () => selected,
             getScene: () => scene,
@@ -418,11 +643,14 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             getBox: () => box,
             setBox: (value) => { box = value; },
             bboxVisible,
-            getTransformControls: () => transformControls
+            getTransformControls: () => transformControls,
+            setOutline: (objects) => {
+                if (outlinePass) outlinePass.selectedObjects = outlineTargets(objects);
+            }
         });
         bindPose({
             getSelected: () => selected,
-            setSelected: (value) => { selected = value; },
+            setSelected: assignSelected,
             getScene: () => scene,
             getMixers: () => mixers,
             setStatus,
@@ -436,17 +664,88 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
         });
         bindModel({
             getSelected: () => selected,
-            setSelected: (value) => { selected = value; },
+            setSelected: assignSelected,
+            getSelection: () => selection,
+            setSelection: (list) => setSelection(list),
+            releaseSelectionPivot,
             getScene: () => scene,
             getMixers: () => mixers,
             setMixers: (value) => { mixers = value; },
             setFocusObject: (value) => { focusObject = value; },
             onchangeSelected,
             adaptToModels,
+            refreshTree,
+            forgetSketch,
+            refreshSketchHosts,
+            addModel,
+            getUp,
+            getPlacementTarget: () => controls && controls.target ? controls.target.clone() : new THREE.Vector3()
+        });
+        bindSketch({
+            getScene: () => scene,
+            getCamera: () => camera,
+            getRenderer: () => renderer,
+            getTransformControls: () => transformControls,
+            getUp,
+            getGridCell: () => gridTicMeters(),
+            getGridSize: () => gridSizeMeters(),
+            pointerInViewGizmo,
+            setStatus,
+            highlightXform,
+            getSelected: () => selected,
+            setSelected: assignSelected,
+            addModel,
+            syncModelSelection,
+            showBox: (obj, color) => showSelection(obj ? [obj] : [], color),
+            adaptToModels,
             refreshTree
         });
-        document.getElementById("modeObject").addEventListener("click", () => setMode('object'));
-        document.getElementById("modePose").addEventListener("click", () => setMode('pose'));
+        const modeSelect = document.getElementById('modeSelect');
+        let modeListArmed = false;
+        function openModeList() {
+            modeSelect.size = modeSelect.options.length;
+            modeSelect.classList.add('open-list');
+        }
+        function closeModeList() {
+            modeSelect.size = 1;
+            modeSelect.classList.remove('open-list');
+            modeListArmed = false;
+        }
+        modeSelect.addEventListener('pointerenter', () => {
+            openModeList();
+            modeListArmed = true;
+        });
+        modeSelect.addEventListener('focus', openModeList);
+        modeSelect.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            if (modeSelect.size === 1) {
+                e.preventDefault();
+                openModeList();
+                modeListArmed = false;
+            } else {
+                modeListArmed = true;
+            }
+        });
+        modeSelect.addEventListener('pointerleave', () => {
+            if (document.activeElement === modeSelect) modeSelect.blur();
+            else closeModeList();
+        });
+        modeSelect.addEventListener('change', () => setMode(modeSelect.value));
+        modeSelect.addEventListener('click', () => {
+            if (!modeListArmed) {
+                modeListArmed = true;
+                return;
+            }
+            setMode(modeSelect.value);
+            modeSelect.blur();
+        });
+        modeSelect.addEventListener('blur', closeModeList);
+        modeSelect.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                modeSelect.blur();
+            }
+        });
         document.getElementById("toolMove").addEventListener("click", () => { closeMenus(); setTransformMode('translate'); });
         document.getElementById("toolRotate").addEventListener("click", () => { closeMenus(); setTransformMode('rotate'); });
         document.getElementById("toolScale").addEventListener("click", () => { closeMenus(); setTransformMode('scale'); });
@@ -464,6 +763,13 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
         }
 
         function onKeyDown(event) {
+            if (!document.getElementById('imageDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    document.getElementById('imageDialog').hidden = true;
+                }
+                return;
+            }
             if (!document.getElementById('exportDialog').hidden) {
                 if (event.key === 'Escape') {
                     event.preventDefault();
@@ -471,8 +777,19 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
                 }
                 return;
             }
+            if (!document.getElementById('helpDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    document.getElementById('helpDialog').hidden = true;
+                }
+                return;
+            }
             if (isTypingTarget(event.target)) return;
             if (event.metaKey || event.ctrlKey || event.altKey) return;
+            if (appMode === 'sketch') {
+                if (event.key === 'Escape') closeMenus();
+                if (handleSketchKey(event)) return;
+            }
             if (event.key === 'Delete') {
                 event.preventDefault();
                 deleteSelected();
@@ -486,10 +803,10 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             }
             if (key === 'shift' || key === 'escape') {
                 if (key === 'escape') closeMenus();
-                detachGizmo();
+                endTransform();
                 return;
             }
-            if (event.key.length === 1) detachGizmo();
+            if (event.key.length === 1) endTransform();
         }
 
         function toggleMenu(id, e) {
@@ -504,31 +821,263 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             document.querySelectorAll('.menu.open').forEach((el) => el.classList.remove('open'));
         }
 
+        function sameSelection(list) {
+            if (list.length !== selection.length) return false;
+            const ids = new Set(selection.map((obj) => obj.uuid));
+            return list.every((obj) => ids.has(obj.uuid));
+        }
+
+        function setSelection(list) {
+            const next = [];
+            const seen = new Set();
+            (list || []).forEach((obj) => {
+                if (!obj || seen.has(obj.uuid)) return;
+                seen.add(obj.uuid);
+                next.push(obj);
+            });
+            if (sameSelection(next)) {
+                onchangeSelected();
+                return;
+            }
+            releaseSelectionPivot();
+            if (transformControls && transformControls.object) detachGizmo();
+            selection = next;
+            selected = next[0];
+            onchangeSelected();
+        }
+
+        function releaseSelectionPivot() {
+            const pivot = selectionPivot;
+            if (!pivot) return;
+            selectionPivot = null;
+            if (transformControls && transformControls.object === pivot) detachGizmo();
+            pivot.children.slice().forEach((child) => scene.attach(child));
+            if (pivot.parent) pivot.parent.remove(pivot);
+        }
+
+        function selectionRoots(list) {
+            return list.filter((obj) => {
+                let parent = obj.parent;
+                while (parent) {
+                    if (list.indexOf(parent) >= 0) return false;
+                    parent = parent.parent;
+                }
+                return true;
+            });
+        }
+
+        function pivotAtCentroid(obj) {
+            if (selectionPivot) return selectionPivot;
+            const bounds = writeObjectBounds(obj, _pickBounds);
+            const center = new THREE.Vector3();
+            if (!bounds.isEmpty()) bounds.getCenter(center);
+            else obj.getWorldPosition(center);
+            const pivot = new THREE.Group();
+            pivot.name = 'selection';
+            pivot.userData.selectionPivot = true;
+            pivot.position.copy(center);
+            scene.add(pivot);
+            pivot.attach(obj);
+            selectionPivot = pivot;
+            return pivot;
+        }
+
+        function centroidTarget(obj) {
+            const data = obj && obj.userData;
+            if (!data || !data.sketch || data.type === 'point') return obj;
+            return pivotAtCentroid(obj);
+        }
+
+        function ensureSelectionPivot() {
+            const list = selectionRoots(selection.filter(Boolean));
+            if (list.length < 2) return list[0] || null;
+            if (selectionPivot) return selectionPivot;
+            const pivot = new THREE.Group();
+            pivot.name = 'selection';
+            pivot.userData.selectionPivot = true;
+            const bounds = new THREE.Box3();
+            list.forEach((obj) => {
+                writeObjectBounds(obj, _pickPart);
+                if (!_pickPart.isEmpty()) bounds.union(_pickPart);
+            });
+            const center = new THREE.Vector3();
+            if (!bounds.isEmpty()) bounds.getCenter(center);
+            pivot.position.copy(center);
+            scene.add(pivot);
+            list.forEach((obj) => pivot.attach(obj));
+            selectionPivot = pivot;
+            return pivot;
+        }
+
+        function endTransform() {
+            releaseSelectionPivot();
+            detachGizmo();
+        }
+
+        function eachModel(fn) {
+            const seen = new Set();
+            const take = (obj) => {
+                if (!obj || !obj.userData || !obj.userData.isModel || seen.has(obj.uuid)) return;
+                seen.add(obj.uuid);
+                fn(obj);
+            };
+            scene.children.forEach(take);
+            if (selectionPivot) selectionPivot.children.forEach(take);
+        }
+
+        function hideMarquee() {
+            const el = document.getElementById('marquee');
+            el.hidden = true;
+            el.style.width = '0px';
+            el.style.height = '0px';
+        }
+
+        function cancelMarquee() {
+            marqueeDrag = null;
+            hideMarquee();
+        }
+
+        function onMarqueeDown(event) {
+            if (suppressClick) suppressClick = false;
+            if (appMode !== 'object' || event.button !== 0) return;
+            if (pointerInViewGizmo(event)) return;
+            if (transformControls && (transformControls.axis || transformControls.dragging)) return;
+            marqueeDrag = { x: event.clientX, y: event.clientY, shift: event.shiftKey, moved: false, id: event.pointerId };
+        }
+
+        function onMarqueeMove(event) {
+            if (!marqueeDrag || event.pointerId !== marqueeDrag.id) return;
+            if (transformControls && transformControls.dragging) {
+                cancelMarquee();
+                return;
+            }
+            const dx = event.clientX - marqueeDrag.x;
+            const dy = event.clientY - marqueeDrag.y;
+            if (!marqueeDrag.moved && dx * dx + dy * dy < 16) return;
+            marqueeDrag.moved = true;
+            const el = document.getElementById('marquee');
+            el.hidden = false;
+            el.style.left = Math.min(marqueeDrag.x, event.clientX) + 'px';
+            el.style.top = Math.min(marqueeDrag.y, event.clientY) + 'px';
+            el.style.width = Math.abs(dx) + 'px';
+            el.style.height = Math.abs(dy) + 'px';
+        }
+
+        function onMarqueeUp(event) {
+            if (!marqueeDrag || (event.pointerId != null && event.pointerId !== marqueeDrag.id)) return;
+            const drag = marqueeDrag;
+            cancelMarquee();
+            if (!drag.moved || appMode !== 'object') return;
+            suppressClick = true;
+            const x1 = Math.min(drag.x, event.clientX);
+            const y1 = Math.min(drag.y, event.clientY);
+            const x2 = Math.max(drag.x, event.clientX);
+            const y2 = Math.max(drag.y, event.clientY);
+            const hits = modelsInRect(x1, y1, x2, y2);
+            if (drag.shift) {
+                const cur = selection.slice();
+                hits.forEach((obj) => {
+                    if (!cur.some((item) => item.uuid === obj.uuid)) cur.push(obj);
+                });
+                setSelection(cur);
+            } else {
+                setSelection(hits);
+            }
+        }
+
+        function modelsInRect(x1, y1, x2, y2) {
+            scene.updateMatrixWorld(true);
+            camera.updateMatrixWorld(true);
+            const rect = renderer.domElement.getBoundingClientRect();
+            const hits = [];
+            eachModel((obj) => {
+                const bounds = writeObjectBounds(obj, _pickBounds);
+                if (bounds.isEmpty()) {
+                    obj.getWorldPosition(_marqueeCorner);
+                    bounds.expandByPoint(_marqueeCorner);
+                }
+                const xs = [];
+                const ys = [];
+                const pts = [
+                    [bounds.min.x, bounds.min.y, bounds.min.z],
+                    [bounds.min.x, bounds.min.y, bounds.max.z],
+                    [bounds.min.x, bounds.max.y, bounds.min.z],
+                    [bounds.min.x, bounds.max.y, bounds.max.z],
+                    [bounds.max.x, bounds.min.y, bounds.min.z],
+                    [bounds.max.x, bounds.min.y, bounds.max.z],
+                    [bounds.max.x, bounds.max.y, bounds.min.z],
+                    [bounds.max.x, bounds.max.y, bounds.max.z]
+                ];
+                for (let i = 0; i < pts.length; i++) {
+                    _marqueeCorner.set(pts[i][0], pts[i][1], pts[i][2]);
+                    _marqueeView.copy(_marqueeCorner).applyMatrix4(camera.matrixWorldInverse);
+                    if (_marqueeView.z >= 0) continue;
+                    _marqueeView.copy(_marqueeCorner).project(camera);
+                    xs.push((_marqueeView.x * 0.5 + 0.5) * rect.width + rect.left);
+                    ys.push((-_marqueeView.y * 0.5 + 0.5) * rect.height + rect.top);
+                }
+                if (!xs.length) return;
+                const minX = Math.min.apply(null, xs);
+                const maxX = Math.max.apply(null, xs);
+                const minY = Math.min.apply(null, ys);
+                const maxY = Math.max.apply(null, ys);
+                if (maxX < x1 || minX > x2 || maxY < y1 || minY > y2) return;
+                hits.push(obj);
+            });
+            return hits;
+        }
+
         function setMode(mode) {
             if (mode === appMode) return;
+            endTransform();
+            if (appMode === 'sketch') {
+                setSketchActive(false);
+                adaptToModels(false);
+            }
             appMode = mode;
-            detachGizmo();
-            document.getElementById('modeObject').classList.toggle('active', mode === 'object');
-            document.getElementById('modePose').classList.toggle('active', mode === 'pose');
+            if (modeSelect.value !== mode) modeSelect.value = mode;
             document.getElementById('posePanel').style.display = mode === 'pose' ? 'block' : 'none';
+            document.getElementById('objectPick').hidden = mode === 'sketch';
+            document.getElementById('objectTools').hidden = mode !== 'object';
+            if (mode !== 'object') {
+                document.getElementById('primMenu').hidden = true;
+                document.getElementById('primBtn').setAttribute('aria-expanded', 'false');
+            }
+            document.getElementById('sketchPanel').hidden = mode !== 'sketch';
             if (mode === 'pose') {
-                if (!selected) {
-                    const first = scene.children.find(o => o.userData && o.userData.isModel);
-                    if (first) {
-                        selected = first;
-                        syncModelSelection(first.name);
-                    }
+                clearPoseHelpers();
+                let model = selection[0] ? modelRootOf(selection[0]) : null;
+                if (!model) model = scene.children.find(o => o.userData && o.userData.isModel) || null;
+                if (model) setSelection([model]);
+                else {
+                    setSelection([]);
+                    setStatus('Import a model to pose it.');
                 }
-                if (selected) rebuildPoseFor(selected);
-                else setStatus('Import a model to pose it.');
+            } else if (mode === 'sketch') {
+                clearPoseHelpers();
+                showSelection([], 0xff0000);
+                setSketchActive(true);
+                frameWorkPlane();
             } else {
                 clearPoseHelpers();
-                if (selected) onchangeSelected();
+                if (selection.length) onchangeSelected();
+                else setStatus('');
             }
         }
 
         function setTransformMode(mode) {
-            const target = appMode === 'pose' ? getSelectedJoint() : selected;
+            if (appMode === 'sketch') {
+                closeMenus();
+                if (!transformSketchPoint(mode)) setStatus('Select a point to transform.');
+                return;
+            }
+            let target = null;
+            if (appMode === 'pose') target = getSelectedJoint();
+            else {
+                const roots = selectionRoots(selection.filter(Boolean));
+                if (roots.length === 1) target = centroidTarget(roots[0]);
+                else if (roots.length > 1) target = ensureSelectionPivot();
+            }
             if (!target || !transformControls) {
                 setStatus(appMode === 'pose' ? 'Select a joint to transform.' : 'Select a model to transform.');
                 return;
@@ -539,6 +1088,11 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
         }
 
         function onClick(event) {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
+            if (appMode === 'sketch') return;
             if (shouldIgnoreClick(event)) return;
             const raycaster = new THREE.Raycaster();
             const mouse = new THREE.Vector2();
@@ -549,21 +1103,31 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
 
             const objects = [];
             scene.traverse( function( object ) {
+                if ( object.userData && object.userData.sketch ) {
+                    if ( appMode === 'object' && (object.isMesh || object.isSprite) ) objects.push( object );
+                    return;
+                }
                 if ( object.isMesh && !isTransformObject( object ) && object.name !== 'joint-marker' ) objects.push( object );
             } );
+            raycaster.params.Line2 = { threshold: 8 };
             if (appMode === 'pose') appendPoseMarkers(objects);
             const intersects = raycaster.intersectObjects(objects, true);
-            if (!intersects.length) return;
+            if (!intersects.length) {
+                if (appMode === 'object' && !event.shiftKey) setSelection([]);
+                return;
+            }
             const hit = intersects[0].object;
             if (appMode === 'pose') {
                 pickPose(hit);
+                return;
+            }
+            const model = modelRootOf(hit);
+            if (!model) return;
+            if (event.shiftKey) {
+                const has = selection.some((obj) => obj.uuid === model.uuid);
+                setSelection(has ? selection.filter((obj) => obj.uuid !== model.uuid) : selection.concat([model]));
             } else {
-                let node = hit;
-                while (node.parent && node.parent !== scene) node = node.parent;
-                if (!node.userData || !node.userData.isModel) return;
-                selected = node;
-                onchangeSelected();
-                syncModelSelection(selected.name);
+                setSelection([model]);
             }
         }
 
@@ -577,45 +1141,43 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
         }
 
         function onchangeSelected(){
-            focusObject = selected || null;
-            if (transformControls && transformControls.object && transformControls.object !== selected) {
-                detachGizmo();
-            }
-            if (selected) showBox(selected, 0xff0000);
-            else showBox(null);
+            const list = selection.filter(Boolean);
+            focusObject = list.length === 1 ? list[0] : null;
+            const gizmoObj = transformControls && transformControls.object;
+            if (gizmoObj && gizmoObj !== selectionPivot && list.indexOf(gizmoObj) < 0) detachGizmo();
+            showSelection(list, 0xff0000);
             syncModelPanel();
-            setStatus(selected ? selected.name : '');
+            if (appMode === 'object') setStatus('');
+            const model = list[0] ? modelRootOf(list[0]) : null;
+            if (model) syncModelSelection(model.name);
             refreshTree();
             openTreeForSelection();
             if (appMode === 'pose') {
-                if (selected) rebuildPoseFor(selected);
+                if (model) rebuildPoseFor(model);
                 else clearPoseHelpers();
             }
         }
 
-        function nameFromFile(filename) {
+        function nameFromFile(filename, except) {
             const dot = filename.lastIndexOf('.');
             const base = (dot > 0 ? filename.slice(0, dot) : filename).trim() || 'model';
-            return uniqueName(base, null);
+            return uniqueName(base, except || null);
         }
 
-        function addToModelSelect(name) {
-            var x = document.getElementById("Models");
-            var option = document.createElement("option");
-            option.text = name;
-            option.value = name;
-            option.selected = true;
-            x.add(option);
-        }
-
-        function addModel(model, filename){
+        function addModel(model, filename, opts){
+            const quiet = !!(opts && opts.quiet);
             model.userData.isModel = true;
-            model.name = nameFromFile(filename || 'model');
-            addToModelSelect(model.name);
-            scene.add( model );
-            selected = model;
-            onchangeSelected();
-            adaptToModels();
+            model.name = nameFromFile(filename || model.name || 'model', model);
+            if (model.parent) scene.attach(model);
+            else scene.add(model);
+            if (quiet) {
+                refreshTree();
+                adaptToModels(false);
+            } else {
+                setSelection([model]);
+                adaptToModels();
+            }
+            refreshSketchHosts();
         }
 
         function niceNumber(value) {
@@ -633,11 +1195,9 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
         function modelBounds() {
             const bb = new THREE.Box3();
             let found = false;
-            scene.children.forEach(obj => {
-                if (obj.userData && obj.userData.isModel) {
-                    bb.expandByObject(obj);
-                    found = true;
-                }
+            eachModel(obj => {
+                bb.expandByObject(obj);
+                found = true;
             });
             return found && !bb.isEmpty() ? bb : null;
         }
@@ -647,7 +1207,7 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             const bb = modelBounds();
             let maxDim = 10;
             if (!bb) {
-                gridSize = 10;
+                assignAutoGridSize(10);
             } else {
                 const size = bb.getSize(new THREE.Vector3());
                 maxDim = Math.max(size.x, size.y, size.z, 0.001);
@@ -659,8 +1219,9 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
                     reach = Math.max(reach, Math.abs(mins[a]), Math.abs(maxs[a]));
                 }
                 reach = Math.max(reach, maxDim * 0.5);
-                gridSize = niceNumber(Math.max(reach * 2, 0.001) * 1.25);
+                assignAutoGridSize(niceNumber(Math.max(reach * 2, 0.001) * 1.25));
             }
+            const gridSize = gridSizeMeters();
             sceneSize = Math.max(gridSize, maxDim);
             rebuildGrid();
             rebuildAxes();
@@ -679,6 +1240,7 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             lpos = scalevec(Math.max(gridSize, maxDim) * 2, up);
             if (light) light.position.set(lpos[0], lpos[1], lpos[2]);
             if (dlight) dlight.position.set(lpos[0], lpos[1], lpos[2]);
+            syncSketchGrid(gridTicMeters());
         }
 
         function scalevec(a,x) {
@@ -700,11 +1262,73 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
                 controls.dispose();
             }
             controls = new OrbitControls(camera, renderer.domElement);
+            controls.mouseButtons = {
+                LEFT: null,
+                MIDDLE: THREE.MOUSE.ROTATE,
+                RIGHT: THREE.MOUSE.PAN
+            };
             controls.minDistance = 0.1;
             controls.maxDistance = Math.max(camera.far || 50, 5 * sceneSize);
             controls.target.copy(t);
             controls.update();
             syncViewHelperCenter(controls.target);
+        }
+
+        function gizmoScreenPoint(obj) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            obj.updateWorldMatrix(true, false);
+            camera.updateMatrixWorld();
+            obj.getWorldPosition(_scalePoint).project(camera);
+            return {
+                x: rect.left + (_scalePoint.x * 0.5 + 0.5) * rect.width,
+                y: rect.top + (-_scalePoint.y * 0.5 + 0.5) * rect.height
+            };
+        }
+
+        function scaleAxisScreenDir(obj, axis) {
+            _scaleTip.set(axis === 'X' ? 1 : 0, axis === 'Y' ? 1 : 0, axis === 'Z' ? 1 : 0);
+            obj.updateWorldMatrix(true, false);
+            camera.updateMatrixWorld();
+            const origin = gizmoScreenPoint(obj);
+            obj.getWorldPosition(_scalePoint);
+            obj.getWorldQuaternion(_scaleQuat);
+            _scaleTip.applyQuaternion(_scaleQuat).add(_scalePoint);
+            const rect = renderer.domElement.getBoundingClientRect();
+            _scaleTip.project(camera);
+            const tip = {
+                x: rect.left + (_scaleTip.x * 0.5 + 0.5) * rect.width,
+                y: rect.top + (-_scaleTip.y * 0.5 + 0.5) * rect.height
+            };
+            const dx = tip.x - origin.x;
+            const dy = tip.y - origin.y;
+            const len = Math.hypot(dx, dy);
+            if (len < 1e-3) return { x: 0, y: -1 };
+            return { x: dx / len, y: dy / len };
+        }
+
+        function applyUniformScale() {
+            if (!uniformScale || !transformControls || !transformControls.dragging) return;
+            if (transformControls.mode !== 'scale' || transformControls.axis !== uniformScale.axis) return;
+            const live = transformControls.object;
+            if (!live) return;
+            const axis = uniformScale.axis;
+            let factor;
+            if (axis.length > 1) {
+                const center = gizmoScreenPoint(live);
+                const dist = Math.hypot(scalePointer.x - center.x, scalePointer.y - center.y);
+                factor = Math.pow(2, (dist - uniformScale.dist) / UNIFORM_SCALE_PIXELS);
+            } else {
+                const dir = uniformScale.dir;
+                const along = (scalePointer.x - uniformScale.x) * dir.x + (scalePointer.y - uniformScale.y) * dir.y;
+                factor = Math.pow(2, along / UNIFORM_SCALE_PIXELS);
+            }
+            factor = Math.min(16, Math.max(1 / 16, factor));
+            const base = uniformScale.scale;
+            live.scale.set(
+                axis.indexOf('X') >= 0 ? base.x * factor : base.x,
+                axis.indexOf('Y') >= 0 ? base.y * factor : base.y,
+                axis.indexOf('Z') >= 0 ? base.z * factor : base.z
+            );
         }
 
         function init() {
@@ -736,14 +1360,47 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             renderer.setSize( size.w, size.h );
             container.appendChild( renderer.domElement );
             placeViewport();
+            setupComposer();
 
             makeOrbitControls(new THREE.Vector3());
 
             transformControls = new TransformControls(camera, renderer.domElement);
             transformControls.setSize(0.75);
             scene.add(transformControls.getHelper());
-            transformControls.addEventListener('dragging-changed', onDraggingChanged);
+            renderer.domElement.addEventListener('pointerdown', (event) => {
+                scalePointer = { x: event.clientX, y: event.clientY };
+            }, true);
+            renderer.domElement.addEventListener('pointermove', (event) => {
+                scalePointer = { x: event.clientX, y: event.clientY };
+            }, true);
+            transformControls.addEventListener('dragging-changed', (event) => {
+                onDraggingChanged(event);
+                if (event.value) cancelMarquee();
+                if (!event.value) uniformScale = null;
+            });
+            transformControls.addEventListener('mouseDown', () => {
+                const live = transformControls.object;
+                const axis = transformControls.axis;
+                if (!live || transformControls.mode !== 'scale' || !axis) {
+                    uniformScale = null;
+                    return;
+                }
+                const center = gizmoScreenPoint(live);
+                const dx = scalePointer.x - center.x;
+                const dy = scalePointer.y - center.y;
+                uniformScale = {
+                    scale: live.scale.clone(),
+                    axis: axis,
+                    x: scalePointer.x,
+                    y: scalePointer.y,
+                    dist: Math.hypot(dx, dy),
+                    dir: axis.length > 1 ? null : scaleAxisScreenDir(live, axis)
+                };
+            });
             transformControls.addEventListener('objectChange', () => {
+                applyUniformScale();
+                const live = transformControls.object;
+                if (live && live.userData && live.userData.sketch) updateSketchDependents();
                 if (box) box.update();
                 updateSelectionReadout();
                 if (vertexSnapEnabled()) updateVertexSnap();
@@ -775,12 +1432,79 @@ import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/
             updateSelectionReadout();
             trackVertexSnap();
             updatePoseHelpers();
+            updateSketchFrame();
             for ( var i = 0; i < mixers.length; i ++ ) {
                 mixers[ i ].update(dt);
             }
-            renderer.render( scene, camera );
+            const helper = transformControls ? transformControls.getHelper() : null;
+            const showHelper = helper ? helper.visible : false;
+            if (helper) helper.visible = false;
+            if (composer) composer.render();
+            else renderer.render( scene, camera );
+            if (helper) {
+                helper.visible = showHelper;
+                if (showHelper) {
+                    const clear = renderer.autoClear;
+                    renderer.autoClear = false;
+                    renderer.render(helper, camera);
+                    renderer.autoClear = clear;
+                }
+            }
             renderViewHelper();
             requestAnimationFrame( animate );
+        }
+
+        function outlineTargets(list) {
+            const out = [];
+            const seen = new Set();
+            const add = (node) => {
+                if (!node || seen.has(node.uuid) || !node.isMesh || isTransformObject(node)) return;
+                seen.add(node.uuid);
+                out.push(node);
+            };
+            (list || []).forEach((obj) => {
+                if (!obj || !obj.traverse) return;
+                const ownProxy = obj.userData && obj.userData.outlineMesh;
+                if (ownProxy) add(ownProxy);
+                else if (obj.isMesh && !obj.isLine2 && !obj.isLineSegments2 && obj.name !== 'joint-marker') add(obj);
+                obj.traverse((node) => {
+                    if (!node || node === obj) return;
+                    if (node.isLine2 || node.isLineSegments2) return;
+                    if (node.userData && (node.userData.outlineProxy || node.userData.sketch)) return;
+                    if (node.isMesh && node.name !== 'joint-marker') add(node);
+                });
+                const marker = obj.children && obj.children.find((child) => child.name === 'joint-marker');
+                if (marker) add(marker);
+            });
+            return out;
+        }
+
+        function setupComposer() {
+            const size = viewportSize();
+            composer = new EffectComposer(renderer);
+            composer.setPixelRatio(renderer.getPixelRatio());
+            composer.addPass(new RenderPass(scene, camera));
+            outlinePass = new OutlinePass(new THREE.Vector2(size.w, size.h), scene, camera);
+            outlinePass.edgeStrength = 4;
+            outlinePass.edgeGlow = 0.2;
+            outlinePass.edgeThickness = 2;
+            outlinePass.pulsePeriod = 0;
+            outlinePass.visibleEdgeColor.set(0xff4d1a);
+            outlinePass.hiddenEdgeColor.set(0xff4d1a);
+            const overlay = outlinePass.overlayMaterial;
+            overlay.blending = THREE.CustomBlending;
+            overlay.blendSrc = THREE.OneFactor;
+            overlay.blendDst = THREE.OneMinusSrcAlphaFactor;
+            overlay.blendEquation = THREE.AddEquation;
+            composer.addPass(outlinePass);
+            composer.addPass(new OutputPass());
+        }
+
+        function resizeComposer() {
+            if (!composer || !renderer) return;
+            const size = viewportSize();
+            composer.setPixelRatio(renderer.getPixelRatio());
+            composer.setSize(size.w, size.h);
         }
 </script>
 </body>

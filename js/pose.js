@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { detachGizmo, eachMaterial, modelRootOf, showBox, syncModelSelection } from './common.js';
+import { detachGizmo, eachMaterial, modelRootOf, showBox, syncModelSelection } from './common.js?v=10';
 
 const _wp1 = new THREE.Vector3();
 const _wp2 = new THREE.Vector3();
