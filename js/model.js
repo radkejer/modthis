@@ -62,6 +62,7 @@ export function bindModel(deps) {
         addPrimitive(btn.dataset.primitive);
         closePrimMenu();
     });
+    document.getElementById('toolGroup').addEventListener('click', groupSelection);
 }
 
 function workNormal(target) {
@@ -101,6 +102,28 @@ function primitiveGeometry(kind) {
     }
 }
 
+function groupSelection() {
+    if (app.releaseSelectionPivot) app.releaseSelectionPivot();
+    const live = app.getSelection ? app.getSelection() : [];
+    const list = live.filter(obj => obj && obj.userData && obj.userData.isModel);
+    const roots = list.filter(obj => {
+        let parent = obj.parent;
+        while (parent) {
+            if (list.indexOf(parent) >= 0) return false;
+            parent = parent.parent;
+        }
+        return true;
+    });
+    if (!roots.length) {
+        if (app.setStatus) app.setStatus('Select objects to group.');
+        return;
+    }
+    const group = new THREE.Group();
+    group.userData.group = true;
+    roots.forEach(obj => group.attach(obj));
+    app.addModel(group, 'Group');
+}
+
 function addPrimitive(kind) {
     const geo = primitiveGeometry(kind);
     if (!geo || !app.addModel) return;
@@ -138,7 +161,13 @@ export function deleteSelected() {
         if (obj.userData && obj.userData.isModel) {
             app.setMixers(app.getMixers().filter(object => object._root !== obj));
         }
-        if (app.forgetSketch) app.forgetSketch(obj);
+        const sketches = [];
+        obj.traverse((node) => {
+            if (!node.userData || !node.userData.sketch) return;
+            if (node.parent && node.parent.userData && node.parent.userData.sketch) return;
+            sketches.push(node);
+        });
+        sketches.forEach((node) => { if (app.forgetSketch) app.forgetSketch(node); });
         if (obj.parent) obj.parent.remove(obj);
     });
     if (app.setSelection) app.setSelection([]);

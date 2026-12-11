@@ -189,102 +189,48 @@ export function importSketchSnapshot(model, data) {
     return count;
 }
 
-export function sketchExportStandIns(model) {
-    if (!model || !model.userData || !model.userData.sketch) return [];
+export function sketchExportLines(model) {
+    if (!model || !model.userData || !model.userData.sketch || model.userData.outlineProxy) return [];
     const color = model.userData.originalColor !== undefined ? model.userData.originalColor : 0x0066ff;
-    if (model.userData.type === 'point') return [pointMarker(new THREE.Vector3(), color)];
+    if (model.userData.type === 'point') {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+        const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: color, size: 1, sizeAttenuation: false }));
+        points.name = model.name || 'Point';
+        return [points];
+    }
     const owned = model.userData.points || [];
     const locals = owned.map((p) => p.position.clone());
-    const addRibbon = (name, vectors) => {
-        if (!vectors || vectors.length < 2) return null;
-        return ribbonMesh(name, vectors, color);
-    };
-    let mesh = null;
     const type = model.userData.type;
+    let samples = null;
+    let closed = false;
+    let name = model.name || 'Line';
     if (type === 'spline' && locals.length >= 2) {
-        const curve = new THREE.CatmullRomCurve3(locals);
-        mesh = addRibbon('Spline', curve.getPoints(120));
+        samples = new THREE.CatmullRomCurve3(locals).getPoints(64);
+        name = 'Spline';
     } else if (type === 'circle') {
         const data = model.userData;
         const center = data.points && data.points[0];
         if (center && data.axisU && data.axisV && data.radius > 0) {
-            mesh = addRibbon('Circle', circleSamples(center.position, data.radius, data.axisU, data.axisV));
+            samples = circleSamples(center.position, data.radius, data.axisU, data.axisV);
+            closed = true;
+            name = 'Circle';
         }
     } else if ((type === 'polygon' || type === 'rectangle') && locals.length >= 2) {
-        mesh = addRibbon(type === 'polygon' ? 'Polygon' : 'Rectangle', closedLoop(locals));
+        samples = locals.slice();
+        closed = true;
+        name = type === 'polygon' ? 'Polygon' : 'Rectangle';
     } else if (locals.length >= 2) {
-        mesh = addRibbon(model.name || 'Line', locals);
+        samples = locals;
     }
-    return mesh ? [mesh] : [];
-}
-
-function ribbonWidth(points) {
-    const box = new THREE.Box3();
-    points.forEach((p) => box.expandByPoint(p));
-    const size = new THREE.Vector3();
-    box.getSize(size);
-    const span = Math.max(size.x, size.y, size.z);
-    if (!(span > 1e-6)) return 0.02;
-    return Math.min(Math.max(span * 0.012, 0.02), span * 0.05);
-}
-
-function ribbonMesh(name, points, color) {
-    const positions = [];
-    const half = ribbonWidth(points) * 0.5;
-    const dir = new THREE.Vector3();
-    const side = new THREE.Vector3();
-    const lift = new THREE.Vector3();
-    const worldUp = new THREE.Vector3(0, 1, 0);
-    const fallback = new THREE.Vector3(1, 0, 0);
-    const corners = [0, 1, 2, 3].map(() => new THREE.Vector3());
-    const next = [0, 1, 2, 3].map(() => new THREE.Vector3());
-    const place = (point, out) => {
-        out[0].copy(point).add(side).add(lift);
-        out[1].copy(point).add(side).sub(lift);
-        out[2].copy(point).sub(side).sub(lift);
-        out[3].copy(point).sub(side).add(lift);
-    };
-    const pushTri = (a, b, c) => positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    for (let i = 0; i < points.length - 1; i++) {
-        dir.subVectors(points[i + 1], points[i]);
-        if (dir.lengthSq() < 1e-16) continue;
-        dir.normalize();
-        side.crossVectors(dir, worldUp);
-        if (side.lengthSq() < 1e-12) side.crossVectors(dir, fallback);
-        side.normalize().multiplyScalar(half);
-        lift.crossVectors(dir, side).normalize().multiplyScalar(half);
-        place(points[i], corners);
-        place(points[i + 1], next);
-        for (let k = 0; k < 4; k++) {
-            const j = (k + 1) % 4;
-            pushTri(corners[k], next[k], next[j]);
-            pushTri(corners[k], next[j], corners[j]);
-        }
-    }
-    if (!positions.length) return null;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.computeVertexNormals();
-    const material = new THREE.MeshBasicMaterial({
-        color: color === undefined ? 0x0066ff : color,
-        side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.name = name;
-    return mesh;
-}
-
-function pointMarker(position, color) {
-    const mesh = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.04, 0),
-        new THREE.MeshBasicMaterial({
-            color: color === undefined ? 0x0066ff : color,
-            side: THREE.DoubleSide
-        })
-    );
-    mesh.name = 'Point';
-    mesh.position.copy(position);
-    return mesh;
+    if (!samples || samples.length < 2) return [];
+    if (closed && samples[samples.length - 1].distanceTo(samples[0]) < 1e-8) samples = samples.slice(0, -1);
+    if (samples.length < 2) return [];
+    const geo = new THREE.BufferGeometry().setFromPoints(samples);
+    const material = new THREE.LineBasicMaterial({ color: color });
+    const line = closed ? new THREE.LineLoop(geo, material) : new THREE.Line(geo, material);
+    line.name = name;
+    return [line];
 }
 
 export function cancelSketchDraft() {
@@ -741,21 +687,17 @@ function restorePointAppearance(pt) {
     updatePointScale(pt, pointScaleMultiplier(pt));
 }
 
-function pointerSnapDistance(worldPos) {
-    const pixels = worldPerPixel(worldPos) * 14;
-    const snap = snapSize();
-    return Math.max(pixels, snap > 0 ? snap : 0);
-}
-
 function findSnapPoint(worldPos, maxDist, ignore) {
+    const limit = maxDist === undefined ? snapSize() : maxDist;
+    if (!(limit > 0) || !worldPos) return null;
     let closest = null;
-    let minDist = maxDist === undefined ? pointerSnapDistance(worldPos) : maxDist;
+    let minDist = limit;
     for (let i = 0; i < points.length; i++) {
         const mesh = points[i].mesh;
-        if (!mesh.visible) continue;
+        if (!mesh) continue;
         if (ignore && ignore.has(mesh)) continue;
         const d = meshWorld(mesh).distanceTo(worldPos);
-        if (d < minDist) {
+        if (closest ? d < minDist : d < limit) {
             minDist = d;
             closest = mesh;
         }
@@ -763,8 +705,27 @@ function findSnapPoint(worldPos, maxDist, ignore) {
     return closest;
 }
 
-function draftPointSet() {
-    return new Set(tempPoints);
+function placedPosition(raw, ignore) {
+    const hit = raw ? findSnapPoint(raw, undefined, ignore) : null;
+    if (hit) return { pos: meshWorld(hit), mesh: hit };
+    return { pos: raw ? snapToGrid(raw) : null, mesh: null };
+}
+
+function presentSnap(mesh) {
+    if (!mesh) return;
+    mesh.visible = true;
+    if (mesh.material) mesh.material.color.setHex(SNAP_COLOR);
+    updatePointScale(mesh, 1.4);
+}
+
+function releaseSnapVisual(mesh) {
+    if (!mesh) return;
+    if (mesh.material) {
+        if (mesh.userData.highlighted) mesh.material.color.setHex(GREEN);
+        else if (mesh.userData.originalColor !== undefined) mesh.material.color.setHex(mesh.userData.originalColor);
+    }
+    hideConstructionPoint(mesh);
+    updatePointScale(mesh, pointScaleMultiplier(mesh));
 }
 
 function isStrokeType(type) {
@@ -790,7 +751,9 @@ function onPointerDown(e) {
     if (!sketchRoot) return;
     const raw = getIntersection(e.clientX, e.clientY);
     if (!raw || shapeDrag) return;
-    let pos = snapToGrid(raw);
+    const placed = placedPosition(raw);
+    const pos = placed.pos;
+    const snap = placed.mesh;
 
     if (currentTool === 'point') {
         publishItem(createPoint(pos, true), 'Point');
@@ -799,8 +762,6 @@ function onPointerDown(e) {
     }
 
     if (currentTool === 'line' || currentTool === 'spline') {
-        const snap = findSnapPoint(pos, undefined, draftPointSet());
-        if (snap) pos = meshWorld(snap);
         const ptMesh = draftPoint(pos, snap);
         if (tempPoints.length && ptMesh === tempPoints[tempPoints.length - 1]) return;
         ptMesh.visible = true;
@@ -816,8 +777,6 @@ function onPointerDown(e) {
             updatePreviewLine(null);
             return;
         }
-        const snap = findSnapPoint(pos, undefined, draftPointSet());
-        if (snap) pos = meshWorld(snap);
         const ptMesh = draftPoint(pos, snap);
         if (tempPoints.length && ptMesh === tempPoints[tempPoints.length - 1]) return;
         ptMesh.visible = true;
@@ -828,8 +787,6 @@ function onPointerDown(e) {
     }
 
     if (currentTool === 'rectangle' || currentTool === 'circle') {
-        const snap = findSnapPoint(pos);
-        if (snap) pos = meshWorld(snap);
         shapeDrag = { tool: currentTool, origin: pos.clone(), pointerId: e.pointerId };
         const el = app.getRenderer().domElement;
         if (el.setPointerCapture && e.pointerId != null) {
@@ -854,9 +811,7 @@ function onPointerUp(e) {
         updatePreviewStroke(null);
         return;
     }
-    let pos = snapToGrid(raw);
-    const near = findSnapPoint(pos);
-    if (near) pos = meshWorld(near);
+    const pos = placedPosition(raw).pos;
     if (tool === 'rectangle') commitRectangle(origin, pos);
     else commitCircle(origin, pos);
     updatePreviewStroke(null);
@@ -953,6 +908,7 @@ function handleSelect(e) {
             highlightLineVertices(obj);
         } else {
             toggleSelect(obj);
+            if (obj.userData && obj.userData.type === 'point') obj.visible = true;
         }
         syncSketchGizmo();
         const count = selected.length;
@@ -1185,12 +1141,34 @@ function closedLoop(vectors) {
 }
 
 function hideConstructionPoint(pt) {
-    if (pt && pt.userData && pt.userData.freeStanding === false && !pt.userData.highlighted) pt.visible = false;
+    if (!pt || !pt.userData || pt.userData.freeStanding !== false) return;
+    if (pt.userData.highlighted || selected.indexOf(pt) >= 0 || tempPoints.indexOf(pt) >= 0) return;
+    pt.visible = false;
+}
+
+export function snapSketchDrag(obj) {
+    if (!active || !obj || !obj.userData || obj.userData.type !== 'point') return;
+    const tc = app.getTransformControls();
+    if (!tc || tc.mode !== 'translate' || !tc.dragging) return;
+    const hit = findSnapPoint(meshWorld(obj), undefined, new Set([obj]));
+    if (snapTarget && snapTarget !== hit) releaseSnapVisual(snapTarget);
+    snapTarget = hit;
+    if (!hit) return;
+    setFromWorld(obj, meshWorld(hit));
+    presentSnap(hit);
+}
+
+export function releaseSketchSnap() {
+    if (!snapTarget) return;
+    const mesh = snapTarget;
+    snapTarget = null;
+    releaseSnapVisual(mesh);
 }
 
 function cancelDraft() {
-    tempPoints.forEach(hideConstructionPoint);
+    const draft = tempPoints.slice();
     tempPoints = [];
+    draft.forEach(hideConstructionPoint);
     disposeStroke(tempLine);
     tempLine = null;
     disposeStroke(previewLine);
@@ -1425,6 +1403,19 @@ function writeSketchBounds(obj, box) {
     return !box.isEmpty();
 }
 
+export function sketchProfile(obj) {
+    if (!obj || !obj.userData || !obj.userData.sketch || obj.userData.outlineProxy) return null;
+    if (!isStrokeType(obj.userData.type)) return null;
+    const local = strokeLocalPoints(obj);
+    if (!local || local.length < 2) return null;
+    obj.updateWorldMatrix(true, false);
+    const points = [];
+    for (let i = 0; i < local.length; i++) points.push(obj.localToWorld(local[i].clone()));
+    const type = obj.userData.type;
+    const closed = type === 'polygon' || type === 'rectangle' || type === 'circle';
+    return { points: points, closed: closed, type: type };
+}
+
 function strokeLocalPoints(obj) {
     const data = obj.userData || {};
     const pts = data.points || [];
@@ -1540,35 +1531,29 @@ function getIntersection(clientX, clientY) {
 
 function onPointerMove(e) {
     if (!active) return;
+    const tc = app.getTransformControls();
+    if (tc && tc.dragging) return;
     const raw = getIntersection(e.clientX, e.clientY);
-    let snapped = raw;
-    if (raw) {
-        snapped = snapToGrid(raw);
-        const cursor = document.getElementById('sketchCursor');
-        cursor.textContent = formatSceneVec(snapped);
-    }
-    if (hoveredPoint && hoveredPoint !== snapTarget) restorePointAppearance(hoveredPoint);
-    if (snapTarget && snapTarget !== hoveredPoint) restorePointAppearance(snapTarget);
+    if (hoveredPoint) releaseSnapVisual(hoveredPoint);
+    if (snapTarget && snapTarget !== hoveredPoint) releaseSnapVisual(snapTarget);
     hoveredPoint = null;
     snapTarget = null;
-    if (!snapped) {
+    if (!raw) {
         updatePreviewStroke(null);
         return;
     }
-
-    const hover = findSnapPoint(snapped, undefined, currentTool === 'polygon' ? draftPointSet() : null);
-    if (hover && hover.visible) {
+    const placed = placedPosition(raw);
+    const snapped = placed.pos;
+    const hover = placed.mesh;
+    document.getElementById('sketchCursor').textContent = formatSceneVec(snapped);
+    if (hover && hover.visible && !hover.userData.highlighted && !selected.includes(hover)) {
         hoveredPoint = hover;
-        if (!selected.includes(hover) && !hover.userData.highlighted) {
-            hover.material.color.setHex(HOVER_COLOR);
-            updatePointScale(hover, 1.25);
-        }
+        hover.material.color.setHex(HOVER_COLOR);
+        updatePointScale(hover, 1.25);
     }
 
     if (shapeDrag && shapeDrag.tool === currentTool) {
-        let end = snapped.clone();
-        const near = findSnapPoint(end);
-        if (near) end = meshWorld(near);
+        const end = snapped;
         if (shapeDrag.tool === 'rectangle') {
             const rect = rectangleCorners(shapeDrag.origin, end);
             updatePreviewStroke(rect.width > 1e-8 || rect.height > 1e-8 ? closedLoop(rect.corners.map((p) => toLocal(p))) : null);
@@ -1577,10 +1562,9 @@ function onPointerMove(e) {
             const frame = workPlaneFrame();
             updatePreviewStroke(radius > 1e-6 ? circleSamples(toLocal(shapeDrag.origin), radius, vectorToLocal(frame.u), vectorToLocal(frame.v)) : null);
         }
-        if (near) {
-            snapTarget = near;
-            near.material.color.setHex(SNAP_COLOR);
-            updatePointScale(near, 1.4);
+        if (hover) {
+            snapTarget = hover;
+            presentSnap(hover);
         }
         return;
     }
@@ -1590,15 +1574,13 @@ function onPointerMove(e) {
     if (closing) {
         const start = tempPoints[0];
         snapTarget = start;
-        start.material.color.setHex(SNAP_COLOR);
-        updatePointScale(start, 1.4);
+        presentSnap(start);
         updatePreviewLine(meshWorld(start));
         return;
     }
-    if ((chainTool || currentTool === 'rectangle' || currentTool === 'circle') && hover) {
+    if ((chainTool || currentTool === 'rectangle' || currentTool === 'circle' || currentTool === 'point') && hover) {
         snapTarget = hover;
-        hover.material.color.setHex(SNAP_COLOR);
-        updatePointScale(hover, 1.4);
+        presentSnap(hover);
     }
     if (chainTool && tempPoints.length > 0) updatePreviewLine(hover ? meshWorld(hover) : snapped);
     else updatePreviewLine(null);

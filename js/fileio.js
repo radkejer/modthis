@@ -13,17 +13,19 @@ import { GCodeLoader } from 'three/addons/loaders/GCodeLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { TDSLoader } from 'three/addons/loaders/TDSLoader.js';
 import { autoscaleEnabled, displayUnitInsunits, fileScaleToMeters, metersToFileScale, setAutoscaleEnabled } from './common.js?v=10';
-import { importSketchSnapshot, sketchExportStandIns, sketchSnapshot } from './sketch.js?v=13';
+import { importSketchSnapshot, sketchExportLines, sketchSnapshot } from './sketch.js?v=16';
 
 const EXPORT_EXT = { gltf: '.gltf', glb: '.glb', obj: '.obj', stl: '.stl', dxf: '.dxf' };
 const DXF_INT_CODES = new Set([62, 66, 70, 72, 73, 90]);
+const LINE_TEMPLATE = [-1, 2, 0, 1, 2, 0, -1, 1, 0, 1, 1, 0];
 const _bakeV = new THREE.Vector3();
+const _rel = new THREE.Matrix4();
 
 let app;
 let exportNameLock = false;
 let link;
 
-// deps: getSelected, getScene, setStatus, closeMenus, addModel, animationSetup
+// deps: getSelected, getSelection, getScene, setStatus, closeMenus, addModel, animationSetup
 export function bindFileIO(deps) {
     app = deps;
 
@@ -80,7 +82,69 @@ function saveArrayBuffer(buffer, filename) {
     save(new Blob([buffer], { type: 'application/octet-stream' }), filename);
 }
 
+function isLineTemplate(obj) {
+    const pos = obj.geometry && obj.geometry.getAttribute && obj.geometry.getAttribute('position');
+    if (!pos || pos.count !== 8 || !pos.array) return false;
+    for (let i = 0; i < LINE_TEMPLATE.length; i++) {
+        if (Math.abs(pos.array[i] - LINE_TEMPLATE[i]) > 1e-4) return false;
+    }
+    return true;
+}
+
+function droppedExportObject(obj) {
+    if (!obj) return false;
+    if (obj.name === 'joint-marker' || obj.name === 'HierarchyHelper') return true;
+    if (obj.isLine2 || obj.isLineSegments2 || isLineTemplate(obj)) return true;
+    const data = obj.userData || {};
+    if (data.sketch || data.outlineProxy || data.extrudePreview || data.lathePreview || data.sweepPreview || data.loftPreview || data.fillPreview || data.csgPreview) return true;
+    const mats = obj.material == null ? [] : (Array.isArray(obj.material) ? obj.material : [obj.material]);
+    for (let i = 0; i < mats.length; i++) {
+        const mat = mats[i];
+        if (!mat) continue;
+        if (mat.colorWrite === false) return true;
+        if (mat.transparent && mat.opacity === 0) return true;
+    }
+    return false;
+}
+
+function collectSketchStandIns(root) {
+    const found = [];
+    const consider = (obj) => {
+        if (!obj.userData || !obj.userData.sketch || obj.userData.outlineProxy) return;
+        if (obj !== root && obj.parent && obj.parent.userData && obj.parent.userData.sketch) return;
+        const objects = sketchExportLines(obj);
+        if (!objects.length) return;
+        found.push({ source: obj, objects: objects });
+    };
+    consider(root);
+    root.traverse(obj => { if (obj !== root) consider(obj); });
+    return found;
+}
+
+function placeStandIn(clone, root, item) {
+    const source = item.source;
+    if (source === root) {
+        item.objects.forEach(obj => clone.add(obj));
+        return;
+    }
+    const holder = new THREE.Group();
+    holder.name = source.name || 'sketch';
+    if (source.parent === root) {
+        holder.position.copy(source.position);
+        holder.quaternion.copy(source.quaternion);
+        holder.scale.copy(source.scale);
+    } else {
+        root.updateWorldMatrix(true, false);
+        source.updateWorldMatrix(true, false);
+        _rel.copy(root.matrixWorld).invert().multiply(source.matrixWorld);
+        _rel.decompose(holder.position, holder.quaternion, holder.scale);
+    }
+    item.objects.forEach(obj => holder.add(obj));
+    clone.add(holder);
+}
+
 function cloneForExport(root) {
+    const standIns = collectSketchStandIns(root);
     const sketchNodes = [];
     root.traverse(obj => {
         if (obj.userData && obj.userData.sketch) sketchNodes.push(obj);
@@ -91,17 +155,31 @@ function cloneForExport(root) {
     let clone;
     try {
         clone = cloneSkinned(root);
+    } catch (err) {
+        clone = new THREE.Group();
+        clone.name = root.name || 'export';
+        clone.position.copy(root.position);
+        clone.quaternion.copy(root.quaternion);
+        clone.scale.copy(root.scale);
     } finally {
         parked.forEach(item => { if (item.parent) item.parent.add(item.obj); });
     }
     const drop = [];
     clone.traverse(obj => {
-        if (obj.name === 'joint-marker' || obj.name === 'HierarchyHelper') drop.push(obj);
-        if (obj.isLine2 || obj.isLineSegments2 || (obj.userData && obj.userData.sketch)) drop.push(obj);
+        if (obj !== clone && droppedExportObject(obj)) drop.push(obj);
     });
     drop.forEach(obj => { if (obj.parent) obj.parent.remove(obj); });
+    if (droppedExportObject(clone)) {
+        const group = new THREE.Group();
+        group.name = clone.name || root.name || 'export';
+        group.position.copy(clone.position);
+        group.quaternion.copy(clone.quaternion);
+        group.scale.copy(clone.scale);
+        clone.children.slice().forEach(child => group.add(child));
+        clone = group;
+    }
+    standIns.forEach(item => placeStandIn(clone, root, item));
     clone.traverse(obj => { obj.userData = plainUserData(obj.userData); });
-    sketchExportStandIns(root).forEach(obj => clone.add(obj));
     return clone;
 }
 
@@ -131,14 +209,38 @@ function setExportFilename(base, format) {
     exportNameLock = false;
 }
 
+function selectedRoots() {
+    const live = app.getSelection ? app.getSelection() : null;
+    const list = (live && live.length) ? live.filter(Boolean) : [];
+    const roots = list.filter(obj => {
+        let parent = obj.parent;
+        while (parent) {
+            if (list.indexOf(parent) >= 0) return false;
+            parent = parent.parent;
+        }
+        return true;
+    });
+    if (roots.length) return roots;
+    const selected = app.getSelected();
+    return selected ? [selected] : [];
+}
+
+function bundleForExport(roots) {
+    if (roots.length === 1) return cloneForExport(roots[0]);
+    const group = new THREE.Group();
+    group.name = 'selection';
+    roots.forEach(obj => group.add(cloneForExport(obj)));
+    return group;
+}
+
 function openExportDialog() {
     app.closeMenus();
-    const selected = app.getSelected();
-    if (!selected) {
+    const roots = selectedRoots();
+    if (!roots.length) {
         app.setStatus('No model selected');
         return;
     }
-    const base = exportBaseName(selected.name) || 'model';
+    const base = roots.length === 1 ? (exportBaseName(roots[0].name) || 'model') : 'selection';
     document.getElementById('exportFormat').value = 'gltf';
     setExportFilename(base, 'gltf');
     document.getElementById('exportDialog').hidden = false;
@@ -174,8 +276,7 @@ function bakeWorldObjects(root) {
     group.name = root.name || 'export';
     root.updateMatrixWorld(true);
     root.traverse(obj => {
-        if (obj.name === 'joint-marker' || obj.name === 'HierarchyHelper') return;
-        if (obj.isLine2 || obj.isLineSegments2 || (obj.userData && obj.userData.sketch)) return;
+        if (droppedExportObject(obj)) return;
         const src = obj.geometry && obj.geometry.getAttribute('position');
         if (!src) return;
         if (!obj.isMesh && !obj.isLine && !obj.isPoints) return;
@@ -189,9 +290,24 @@ function bakeWorldObjects(root) {
         }
         pos.needsUpdate = true;
         if (obj.isMesh) geom.computeVertexNormals();
-        const copy = obj.isMesh
-            ? new THREE.Mesh(geom, obj.material)
-            : new obj.constructor(geom, obj.material);
+        let copy;
+        if (obj.isMesh) copy = new THREE.Mesh(geom, obj.material);
+        else if (obj.isLineLoop && pos.count >= 2) {
+            const count = pos.count;
+            const data = new Float32Array((count + 1) * 3);
+            for (let i = 0; i < count; i++) {
+                data[i * 3] = pos.getX(i);
+                data[i * 3 + 1] = pos.getY(i);
+                data[i * 3 + 2] = pos.getZ(i);
+            }
+            data[count * 3] = pos.getX(0);
+            data[count * 3 + 1] = pos.getY(0);
+            data[count * 3 + 2] = pos.getZ(0);
+            const closed = new THREE.BufferGeometry();
+            closed.setAttribute('position', new THREE.Float32BufferAttribute(data, 3));
+            geom.dispose();
+            copy = new THREE.Line(closed, obj.material);
+        } else copy = new obj.constructor(geom, obj.material);
         copy.name = obj.name || group.name;
         group.add(copy);
     });
@@ -222,19 +338,22 @@ function disposeBake(root) {
 }
 
 function exportSelected(format, filename) {
-    const selected = app.getSelected();
-    if (!selected) {
+    const roots = selectedRoots();
+    if (!roots.length) {
         app.setStatus('No model selected');
         return;
     }
     if (format === 'dxf') {
-        saveString(buildDXF(selected), filename);
+        saveString(buildDXF(roots), filename);
         app.setStatus('Exported ' + filename);
         return;
     }
-    const clone = cloneForExport(selected);
+    const clone = bundleForExport(roots);
     if (format === 'gltf' || format === 'glb') {
-        const animations = selected.animations ? selected.animations.slice() : [];
+        const animations = [];
+        roots.forEach(obj => {
+            if (obj.animations) obj.animations.forEach(clip => animations.push(clip));
+        });
         const exporter = new GLTFExporter();
         exporter.parse(clone, function (result) {
             if (result instanceof ArrayBuffer) saveArrayBuffer(result, filename);
@@ -287,7 +406,7 @@ function onExportError(error) {
 function exportSceneGLTF() {
     app.closeMenus();
     const scene = app.getScene();
-    const modellist = scene.children.filter(obj => obj.userData && obj.userData.isModel);
+    const modellist = scene.children.filter(obj => obj.userData && obj.userData.isModel && !obj.userData.outlineProxy && !obj.userData.selectionPivot);
     if (!modellist.length) {
         app.setStatus('No models to export');
         return;
@@ -314,6 +433,7 @@ function exportSceneGLTF() {
         } else {
             saveString(JSON.stringify(result, null, 2), 'exportscene.gltf');
         }
+        app.setStatus('Exported exportscene.gltf');
     }, onExportError, options);
 }
 
@@ -496,9 +616,32 @@ function yUpToZUp(v) {
     return new THREE.Vector3(v.x, v.z, v.y);
 }
 
-function buildDXF(model) {
-    const snap = sketchSnapshot(model);
-    const faces = meshFacesWorld(model);
+function collectSketchSnap(model, into) {
+    if (!model) return;
+    const take = (obj) => {
+        if (!obj.userData || !obj.userData.sketch || obj.userData.outlineProxy) return;
+        if (obj.userData.type === 'point' && obj.userData.freeStanding === false) return;
+        if (obj.parent && obj.parent.userData && obj.parent.userData.sketch) return;
+        const snap = sketchSnapshot(obj);
+        into.points.push.apply(into.points, snap.points);
+        into.lines.push.apply(into.lines, snap.lines);
+        into.splines.push.apply(into.splines, snap.splines);
+        into.polygons.push.apply(into.polygons, snap.polygons);
+        into.rectangles.push.apply(into.rectangles, snap.rectangles);
+        into.circles.push.apply(into.circles, snap.circles);
+    };
+    take(model);
+    model.traverse(obj => { if (obj !== model) take(obj); });
+}
+
+function buildDXF(models) {
+    const list = Array.isArray(models) ? models : [models];
+    const snap = { points: [], lines: [], splines: [], polygons: [], rectangles: [], circles: [] };
+    const faces = [];
+    list.forEach(model => {
+        collectSketchSnap(model, snap);
+        meshFacesWorld(model).forEach(face => faces.push(face));
+    });
     const records = [];
     const fileScale = autoscaleEnabled() ? metersToFileScale() : 1;
     const fileUnits = autoscaleEnabled() ? displayUnitInsunits() : 6;
@@ -625,9 +768,8 @@ function meshFacesWorld(model) {
     const b = new THREE.Vector3();
     const c = new THREE.Vector3();
     model.traverse(obj => {
+        if (droppedExportObject(obj)) return;
         if (!obj.isMesh || obj.isLineSegments2 || obj.isLine2) return;
-        if (obj.userData && obj.userData.sketch) return;
-        if (obj.name === 'joint-marker' || obj.name === 'HierarchyHelper') return;
         const geo = obj.geometry;
         const pos = geo && geo.getAttribute && geo.getAttribute('position');
         if (!pos) return;

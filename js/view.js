@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ViewHelper } from 'three/addons/helpers/ViewHelper.js';
 import { formatSceneVec, getDisplayUnit, modelRootOf, setDisplayUnit, syncModelSelection, unitToMeters } from './common.js?v=10';
-import { applyDisplayUnit, writeObjectBounds } from './sketch.js?v=13';
+import { applyDisplayUnit, writeObjectBounds } from './sketch.js?v=16';
 
 const VERTEX_SNAP_PX = 10;
 const _statusPos = new THREE.Vector3();
@@ -390,7 +390,7 @@ function chromeSize() {
     const s = getComputedStyle(document.documentElement);
     return {
         top: parseFloat(s.getPropertyValue('--bar-h')) || 32,
-        side: parseFloat(s.getPropertyValue('--side-w')) || 250,
+        side: parseFloat(s.getPropertyValue('--side-w')) || 136,
         bottom: parseFloat(s.getPropertyValue('--status-h')) || 28
     };
 }
