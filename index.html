@@ -9,7 +9,7 @@
         :root {
             --bar-h: 32px;
             --status-h: 28px;
-            --side-w: 250px;
+            --side-w: 136px;
             --ink: #1a1a1a;
             --line: #b7d0d0;
             --paper: #f7ffff;
@@ -136,11 +136,12 @@
         #toolbar label.field {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
             margin: 8px 0 0;
         }
         #toolbar label.field input[type="range"],
-        #toolbar label.field select { flex: 1; min-width: 0; margin: 0; }
+        #toolbar label.field select { flex: 1 1 48px; min-width: 48px; margin: 0; }
         #toolbar label.field input[type="color"] { flex: none; }
         #objectTools input[type="text"],
         #objectTools select,
@@ -163,6 +164,12 @@
             background: #fff;
             text-align: left;
             color: var(--ink);
+        }
+        #objectTools .tool-sep {
+            height: 1px;
+            margin: 6px 0;
+            background: var(--line);
+            flex: none;
         }
         #objectTools button:hover, #sketchTools button:hover, #posePanel button:hover, #primMenu button:hover { background: var(--wash); }
         #objectTools button.active, #objectTools button.active:hover,
@@ -194,9 +201,9 @@
         #sketchCursor { margin-top: 8px; font: 13px ui-monospace, monospace; color: #333; }
         #posePanel { display: none; }
         #rotationPanel { display: none; }
-        .axis { display: flex; align-items: center; gap: 6px; margin: 2px 0; font: 13px sans-serif; }
+        .axis { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 2px 0; font: 13px sans-serif; }
         .axis span { width: 14px; font-weight: bold; }
-        .axis input[type="range"] { flex: 1; }
+        .axis input[type="range"] { flex: 1 1 48px; min-width: 48px; }
         .axis input[type="number"] { width: 64px; box-sizing: border-box; }
         #status { margin-top: 12px; font: 12px monospace; white-space: pre-wrap; color: #333; }
         #status:empty { display: none; margin: 0; }
@@ -281,7 +288,7 @@
             background: rgba(26, 115, 232, 0.15);
             pointer-events: none;
         }
-        #vertexLabel {
+        #vertexLabel, #extrudeDim {
             position: absolute;
             z-index: 8;
             pointer-events: none;
@@ -292,6 +299,7 @@
             font: 12px ui-monospace, monospace;
             white-space: nowrap;
         }
+        #extrudeDim { position: fixed; z-index: 9; }
         #exportDialog, #helpDialog, #imageDialog {
             position: absolute;
             inset: 0;
@@ -338,7 +346,72 @@
             background: #fff;
             color: var(--ink);
         }
-        #exportActions #exportConfirm, #helpActions #helpClose, #imageActions #imageLoad { background: #222; color: #fff; border-color: #222; }
+        #exportActions #exportConfirm, #helpActions #helpClose, #imageActions #imageLoad, #latheActions #latheCreate, #sweepActions #sweepCreate, #loftActions #loftCreate, #fillActions #fillCreate, #csgActions #csgCreate { background: #222; color: #fff; border-color: #222; }
+        #latheCreate:disabled, #sweepCreate:disabled, #loftCreate:disabled, #fillCreate:disabled, #csgCreate:disabled { opacity: 0.45; cursor: default; }
+        #latheDialog, #sweepDialog, #loftDialog, #fillDialog, #csgDialog {
+            position: fixed;
+            z-index: 16;
+            left: 266px;
+            top: 48px;
+        }
+        #latheDialog[hidden], #sweepDialog[hidden], #loftDialog[hidden], #fillDialog[hidden], #csgDialog[hidden] { display: none; }
+        #latheCard, #sweepCard, #loftCard, #fillCard, #csgCard {
+            width: 300px;
+            box-sizing: border-box;
+            background: #fff;
+            border: 1px solid #9bb;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+            padding: 12px 14px 14px;
+            font: 13px sans-serif;
+            color: var(--ink);
+        }
+        #latheHead, #sweepHead, #loftHead, #fillHead, #csgHead {
+            margin: -12px -14px 12px;
+            padding: 6px 10px;
+            background: var(--wash);
+            border-bottom: 1px solid var(--line);
+        }
+        #latheHint, #sweepHint, #loftHint, #fillHint, #csgHint { margin: 0; line-height: 1.45; }
+        #lathePick, #sweepPick {
+            margin: 8px 0 0;
+            padding: 6px 8px;
+            background: var(--wash);
+            border: 1px solid var(--line);
+        }
+        #lathePick div, #sweepPick div { display: flex; gap: 8px; margin-top: 4px; }
+        #lathePick div:first-child, #sweepPick div:first-child { margin-top: 0; }
+        #lathePick span, #sweepPick span { width: 54px; flex: none; color: #555; }
+        #lathePick b, #sweepPick b { font-weight: 600; }
+        #latheAxes { display: flex; gap: 4px; margin-top: 8px; }
+        #latheAxes button, #latheActions button, #sweepActions button, #loftActions button, #fillActions button, #csgActions button {
+            font: 13px sans-serif;
+            padding: 5px 8px;
+            cursor: pointer;
+            border: 1px solid #888;
+            background: #fff;
+            color: var(--ink);
+        }
+        #latheAxes button { flex: 1; }
+        #latheAxes button.active { background: #222; color: #fff; border-color: #222; }
+        #latheActions, #sweepActions, #loftActions, #fillActions, #csgActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+        #csgField { display: block; margin-top: 10px; }
+        #csgOp { width: 100%; box-sizing: border-box; margin-top: 4px; font: 13px sans-serif; }
+        #csgBase:empty { display: none; }
+        #loftList, #fillList, #csgList, #csgBase { margin-top: 8px; max-height: 220px; overflow: auto; }
+        #loftList:empty, #fillList:empty, #csgList:empty { display: none; }
+        #loftList button, #fillList button, #csgList button, #csgBase button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            font: 13px sans-serif;
+            padding: 4px 8px;
+            margin-top: 4px;
+            cursor: pointer;
+            border: 1px solid var(--line);
+            background: var(--wash);
+            color: var(--ink);
+        }
+        #loftList button:hover, #fillList button:hover, #csgList button:hover, #csgBase button:hover { background: #e7f2f2; }
     </style>
 </head>
 
@@ -409,9 +482,11 @@
                 <label class="field" id="colorRow">Color <input type="color" id="modelColor" value="#000000"></label>
                 <label class="field" id="opacityRow">Opacity <input type="range" id="modelOpacity" min="0.1" max="1" step="0.01" value="1"><span class="val" id="opacityVal">1.00</span></label>
                 <label class="field"><input type="checkbox" id="modelWire"> Wireframe</label>
-                <button id="toolMove" type="button" title="Translate (T)">Move</button>
+                <button id="toolGroup" type="button" title="Parent the selected objects in a group">Group</button>
+                <button id="toolMove" type="button" title="Translate (T)">Translate</button>
                 <button id="toolRotate" type="button" title="Rotate (R)">Rotate</button>
                 <button id="toolScale" type="button" title="Scale (S)">Scale</button>
+                <div class="tool-sep"></div>
                 <button type="button" data-primitive="plane">Plane</button>
                 <button type="button" data-primitive="box">Box</button>
                 <div id="primSlot">
@@ -425,6 +500,13 @@
                         <button type="button" data-primitive="tetrahedron" role="menuitem">Tetrahedron</button>
                     </div>
                 </div>
+                <div class="tool-sep"></div>
+                <button id="toolExtrude" type="button" title="Extrude the selected line or edge">Extrude</button>
+                <button id="toolLathe" type="button" title="Revolve an edge a full turn around an axis">Lathe</button>
+                <button id="toolSweep" type="button" title="Sweep an edge along a second edge">Sweep</button>
+                <button id="toolLoft" type="button" title="Loft a sequence of open edges, or a sequence of closed edges">Loft</button>
+                <button id="toolFill" type="button" title="Fill a closed path of edges">Fill</button>
+                <button id="toolCsg" type="button" title="Combine meshes that enclose a volume">Boolean</button>
                 <div id="animBlock" hidden>
                     <label class="field"><input type="checkbox" id="animOnce"> Play once</label>
                     <label class="field">Clip <select id="animClip"></select></label>
@@ -472,6 +554,7 @@
         <span class="field"><span class="k">Size</span><span id="sbSize">—</span></span>
     </footer>
     <div id="vertexLabel" hidden></div>
+    <div id="extrudeDim" hidden></div>
     <div id="marquee" hidden></div>
 
     <div id="treeDialog" hidden>
@@ -517,15 +600,94 @@
         </div>
     </div>
 
+    <div id="latheDialog" hidden>
+        <div id="latheCard" role="dialog" aria-labelledby="latheHead">
+            <div id="latheHead">Lathe</div>
+            <p id="latheHint">Pick an edge, then a line, two vertices, or an axis. The edge revolves a full turn.</p>
+            <div id="lathePick">
+                <div><span>Profile</span><b id="latheProfile">Pick an edge</b></div>
+                <div><span>Axis</span><b id="latheAxis">Pick a line, two vertices, or an axis</b></div>
+            </div>
+            <div id="latheAxes">
+                <button type="button" data-axis="x">X axis</button>
+                <button type="button" data-axis="y">Y axis</button>
+                <button type="button" data-axis="z">Z axis</button>
+            </div>
+            <div id="latheActions">
+                <button id="latheClear" type="button">Clear</button>
+                <button id="latheCancel" type="button">Cancel</button>
+                <button id="latheCreate" type="button" disabled>Create</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sweepDialog" hidden>
+        <div id="sweepCard" role="dialog" aria-labelledby="sweepHead">
+            <div id="sweepHead">Sweep</div>
+            <p id="sweepHint">Pick an edge to sweep, then an edge for the path.</p>
+            <div id="sweepPick">
+                <div><span>Profile</span><b id="sweepProfile">Pick an edge</b></div>
+                <div><span>Path</span><b id="sweepPath">Pick an edge</b></div>
+            </div>
+            <div id="sweepActions">
+                <button id="sweepClear" type="button">Clear</button>
+                <button id="sweepCancel" type="button">Cancel</button>
+                <button id="sweepCreate" type="button" disabled>Create</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loftDialog" hidden>
+        <div id="loftCard" role="dialog" aria-labelledby="loftHead">
+            <div id="loftHead">Loft</div>
+            <p id="loftHint">Pick edges in order. Use at least two, all open or all closed.</p>
+            <div id="loftList"></div>
+            <div id="loftActions">
+                <button id="loftClear" type="button">Clear</button>
+                <button id="loftCancel" type="button">Cancel</button>
+                <button id="loftCreate" type="button" disabled>Create</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="fillDialog" hidden>
+        <div id="fillCard" role="dialog" aria-labelledby="fillHead">
+            <div id="fillHead">Fill</div>
+            <p id="fillHint">Pick one closed edge, or open edges that meet end to end. Shift-click adds edges.</p>
+            <div id="fillList"></div>
+            <div id="fillActions">
+                <button id="fillClear" type="button">Clear</button>
+                <button id="fillCancel" type="button">Cancel</button>
+                <button id="fillCreate" type="button" disabled>Create</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="csgDialog" hidden>
+        <div id="csgCard" role="dialog" aria-labelledby="csgHead">
+            <div id="csgHead">Boolean</div>
+            <p id="csgHint">Pick a mesh with volume, then one or more others. Shift-click adds meshes.</p>
+            <label class="field" id="csgField" for="csgOp">Operation</label>
+            <select id="csgOp"></select>
+            <div id="csgBase"></div>
+            <div id="csgList"></div>
+            <div id="csgActions">
+                <button id="csgClear" type="button">Clear</button>
+                <button id="csgCancel" type="button">Cancel</button>
+                <button id="csgCreate" type="button" disabled>Create</button>
+            </div>
+        </div>
+    </div>
+
     <div id="helpDialog" hidden>
         <div id="helpCard" role="dialog" aria-labelledby="helpHead">
             <div id="helpHead">Help</div>
             <h2>Object</h2>
-            <p>Middle mouse orbits, right mouse pans. T translate, R rotate, S scale. Delete removes the selected model. The corner axis sets the view and the grid plane. Plane, Box, and Primitives add a shape on the grid. Click selects one object. Drag a box to select several. Shift adds to the selection. In the object tree, click an item to select it, or a parent to select that whole branch.</p>
+            <p>Middle mouse orbits, right mouse pans. T translate, R rotate, S scale. Delete removes the selected model. The corner axis sets the view and the grid plane. Plane, Box, and Primitives add a shape on the grid. Extrude lifts a selected line or closed sketch edge: drag up or down, read the offset beside the edge, and release to finish. Escape cancels. Lathe revolves a picked edge a full turn around a line, two vertices, or the X, Y, or Z axis. Sweep carries a picked edge along a second edge. Loft connects picked edges in order; use at least two and keep them all open or all closed. Fill covers one closed edge, or open edges that meet end to end. Shift-click adds edges. A non-planar path is filled with a NURBS surface. Group parents the selected objects, and the object tree shows that group. Boolean combines a base mesh with other meshes that enclose a volume. Choose addition, subtraction, intersection, or another boolean. Shift-click adds meshes. Click selects one object. Drag a box to select several. Shift adds to the selection. In the object tree, click an item to select it, or a parent to select that whole branch. Export writes every selected object in the form that file format supports. Sketch lines and points stay lines and points in glTF, GLB, OBJ, and DXF. STL writes triangles only. A selected group includes the objects inside it. Export Scene writes the models in the scene.</p>
             <h2>Pose</h2>
             <p>Middle mouse orbits, right mouse pans. T translate, R rotate, S scale the selected joint. Delete removes the model.</p>
             <h2>Sketch</h2>
-            <p>Middle mouse orbits, right mouse pans, wheel zooms. Each finished point, line, or shape is its own object and uses the grid plane. Image Load places a picture on that plane. Width X is the picture’s width in the current units and starts at the grid size.</p>
+            <p>Middle mouse orbits, right mouse pans, wheel zooms. Each finished point, line, or shape is its own object and uses the grid plane. A new vertex, or a vertex moved with the gizmo, lands on an existing vertex when it is inside the snap distance. Image Load places a picture on that plane. Width X is the picture’s width in the current units and starts at the grid size.</p>
             <div id="helpActions">
                 <button id="helpClose" type="button">Close</button>
             </div>
@@ -538,7 +700,9 @@
 {
   "imports": {
     "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+    "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js",
+    "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.16/build/index.module.js"
   }
 }
 </script>
@@ -551,12 +715,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { bindFileIO, closeExportDialog } from './js/fileio.js?v=12';
-import { assignAutoGridSize, attachView, bindView, bboxVisible, frameWorkPlane, getUp, gridSizeMeters, gridTicMeters, isViewAnimating, openTreeForSelection, placeViewport, pointerInViewGizmo, rebuildAxes, rebuildGrid, refreshTree, renderViewHelper, setStatus, shouldIgnoreClick, stepView, syncViewHelperCenter, trackVertexSnap, updateSelectionReadout, updateVertexSnap, vertexSnapEnabled, viewportSize } from './js/view.js?v=13';
+import { bindFileIO, closeExportDialog } from './js/fileio.js?v=17';
+import { assignAutoGridSize, attachView, bindView, bboxVisible, frameWorkPlane, getUp, gridSizeMeters, gridTicMeters, isViewAnimating, openTreeForSelection, placeViewport, pointerInViewGizmo, rebuildAxes, rebuildGrid, refreshTree, renderViewHelper, setStatus, shouldIgnoreClick, stepView, syncViewHelperCenter, trackVertexSnap, updateSelectionReadout, updateVertexSnap, vertexSnapEnabled, viewportSize } from './js/view.js?v=17';
 import { bindCommon, detachGizmo, highlightXform, modelRootOf, showSelection, syncModelSelection, uniqueName } from './js/common.js?v=10';
 import { appendPoseMarkers, bindPose, clearPoseHelpers, getSelectedJoint, pickPose, poseTreePick, rebuildPoseFor, syncSlidersFromJoint, updatePoseHelpers } from './js/pose.js?v=10';
-import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/model.js?v=10';
-import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSketchHosts, setSketchActive, syncSketchGrid, transformSketchPoint, updateSketchDependents, updateSketchFrame, writeObjectBounds } from './js/sketch.js?v=13';
+import { animationSetup, bindModel, deleteSelected, syncModelPanel } from './js/model.js?v=11';
+import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSketchHosts, releaseSketchSnap, setSketchActive, sketchProfile, snapSketchDrag, syncSketchGrid, transformSketchPoint, updateSketchDependents, updateSketchFrame, writeObjectBounds } from './js/sketch.js?v=16';
+import { bindSurface, cancelExtrude, closeFill, closeLathe, closeLoft, closeSweep, extrudePointerDown, extrudePointerMove, extrudePointerUp, extrudeSource, fillClick, fillNoteSelection, fillOpen, latheClick, latheNoteSelection, latheOpen, loftClick, loftNoteSelection, loftOpen, sweepClick, sweepNoteSelection, sweepOpen } from './js/surface.js?v=9';
+import { bindCsg, closeCsg, csgClick, csgNoteSelection, csgOpen } from './js/csg.js?v=3';
 
         var container, controls;
         var camera, scene, renderer, light, dlight, lpos, cpos;
@@ -632,6 +798,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
         });
         bindFileIO({
             getSelected: () => selected,
+            getSelection: () => selection,
             getScene: () => scene,
             setStatus,
             closeMenus,
@@ -668,6 +835,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
             getSelection: () => selection,
             setSelection: (list) => setSelection(list),
             releaseSelectionPivot,
+            setStatus,
             getScene: () => scene,
             getMixers: () => mixers,
             setMixers: (value) => { mixers = value; },
@@ -699,6 +867,36 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
             showBox: (obj, color) => showSelection(obj ? [obj] : [], color),
             adaptToModels,
             refreshTree
+        });
+        bindSurface({
+            getScene: () => scene,
+            getCamera: () => camera,
+            getRenderer: () => renderer,
+            getUp,
+            getSelection: () => selection,
+            setSelection: (list) => setSelection(list),
+            addModel,
+            setStatus,
+            detachGizmo,
+            sketchProfile,
+            pointerInViewGizmo,
+            closeCsg: (silent) => closeCsg(silent)
+        });
+        bindCsg({
+            getScene: () => scene,
+            getCamera: () => camera,
+            getRenderer: () => renderer,
+            getSelection: () => selection,
+            setSelection: (list) => setSelection(list),
+            addModel,
+            setStatus,
+            detachGizmo,
+            pointerInViewGizmo,
+            closeLathe,
+            closeSweep,
+            closeLoft,
+            closeFill,
+            cancelExtrude
         });
         const modeSelect = document.getElementById('modeSelect');
         let modeListArmed = false;
@@ -784,7 +982,46 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
                 }
                 return;
             }
+            if (!document.getElementById('latheDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeLathe();
+                }
+                return;
+            }
+            if (!document.getElementById('sweepDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeSweep();
+                }
+                return;
+            }
+            if (!document.getElementById('loftDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeLoft();
+                }
+                return;
+            }
+            if (!document.getElementById('fillDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeFill();
+                }
+                return;
+            }
+            if (!document.getElementById('csgDialog').hidden) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeCsg();
+                }
+                return;
+            }
             if (isTypingTarget(event.target)) return;
+            if (event.key === 'Escape' && cancelExtrude()) {
+                event.preventDefault();
+                return;
+            }
             if (event.metaKey || event.ctrlKey || event.altKey) return;
             if (appMode === 'sketch') {
                 if (event.key === 'Escape') closeMenus();
@@ -939,6 +1176,8 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
 
         function onMarqueeDown(event) {
             if (suppressClick) suppressClick = false;
+            if (extrudePointerDown(event)) return;
+            if (latheOpen() || sweepOpen() || loftOpen() || fillOpen() || csgOpen()) return;
             if (appMode !== 'object' || event.button !== 0) return;
             if (pointerInViewGizmo(event)) return;
             if (transformControls && (transformControls.axis || transformControls.dragging)) return;
@@ -946,6 +1185,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
         }
 
         function onMarqueeMove(event) {
+            if (extrudePointerMove(event)) return;
             if (!marqueeDrag || event.pointerId !== marqueeDrag.id) return;
             if (transformControls && transformControls.dragging) {
                 cancelMarquee();
@@ -964,6 +1204,10 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
         }
 
         function onMarqueeUp(event) {
+            if (extrudePointerUp(event)) {
+                suppressClick = true;
+                return;
+            }
             if (!marqueeDrag || (event.pointerId != null && event.pointerId !== marqueeDrag.id)) return;
             const drag = marqueeDrag;
             cancelMarquee();
@@ -1029,6 +1273,12 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
 
         function setMode(mode) {
             if (mode === appMode) return;
+            cancelExtrude(true);
+            closeLathe(true);
+            closeSweep(true);
+            closeLoft(true);
+            closeFill(true);
+            closeCsg(true);
             endTransform();
             if (appMode === 'sketch') {
                 setSketchActive(false);
@@ -1066,6 +1316,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
         }
 
         function setTransformMode(mode) {
+            cancelExtrude(true);
             if (appMode === 'sketch') {
                 closeMenus();
                 if (!transformSketchPoint(mode)) setStatus('Select a point to transform.');
@@ -1094,6 +1345,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
             }
             if (appMode === 'sketch') return;
             if (shouldIgnoreClick(event)) return;
+            if (latheClick(event) || sweepClick(event) || loftClick(event) || fillClick(event) || csgClick(event)) return;
             const raycaster = new THREE.Raycaster();
             const mouse = new THREE.Vector2();
             const rect = renderer.domElement.getBoundingClientRect();
@@ -1103,6 +1355,7 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
 
             const objects = [];
             scene.traverse( function( object ) {
+                if ( object.userData && (object.userData.extrudePreview || object.userData.lathePreview || object.userData.sweepPreview || object.userData.loftPreview || object.userData.fillPreview || object.userData.csgPreview) ) return;
                 if ( object.userData && object.userData.sketch ) {
                     if ( appMode === 'object' && (object.isMesh || object.isSprite) ) objects.push( object );
                     return;
@@ -1142,6 +1395,12 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
 
         function onchangeSelected(){
             const list = selection.filter(Boolean);
+            if (extrudeSource() && list.indexOf(extrudeSource()) < 0) cancelExtrude(true);
+            latheNoteSelection();
+            sweepNoteSelection();
+            loftNoteSelection();
+            fillNoteSelection();
+            csgNoteSelection();
             focusObject = list.length === 1 ? list[0] : null;
             const gizmoObj = transformControls && transformControls.object;
             if (gizmoObj && gizmoObj !== selectionPivot && list.indexOf(gizmoObj) < 0) detachGizmo();
@@ -1376,7 +1635,10 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
             transformControls.addEventListener('dragging-changed', (event) => {
                 onDraggingChanged(event);
                 if (event.value) cancelMarquee();
-                if (!event.value) uniformScale = null;
+                if (!event.value) {
+                    uniformScale = null;
+                    releaseSketchSnap();
+                }
             });
             transformControls.addEventListener('mouseDown', () => {
                 const live = transformControls.object;
@@ -1400,7 +1662,10 @@ import { bindSketch, cancelSketchDraft, forgetSketch, handleSketchKey, refreshSk
             transformControls.addEventListener('objectChange', () => {
                 applyUniformScale();
                 const live = transformControls.object;
-                if (live && live.userData && live.userData.sketch) updateSketchDependents();
+                if (live && live.userData && live.userData.sketch) {
+                    snapSketchDrag(live);
+                    updateSketchDependents();
+                }
                 if (box) box.update();
                 updateSelectionReadout();
                 if (vertexSnapEnabled()) updateVertexSnap();
